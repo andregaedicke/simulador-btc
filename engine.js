@@ -268,8 +268,22 @@
   }
   // Chance de o próximo candle de 15 min fechar em alta. Regressão logística ajustada em 2024 e 2025;
   // em 2026, que ficou fora do ajuste, acertou 52,1% de 34.003 candles e 55,3% quando a chance foi de 54% ou mais.
+  // Candles de 1 minuto quando só chegam poucos: os que faltam antes são estimados pelos fechamentos de 5 minutos (e:1).
+  // Servem só para dar o ponto de partida das médias, do RSI e do MACD; não são desenhados e não têm volume
+  function minuto(k5, novos, guardados, em) {
+    const re = new Map([...guardados, ...novos].filter(b => b.t <= em && b.t % 60 === 0).sort((a, b) => a.t - b.t).map(b => [b.t, b]));
+    const pt = new Map(k5.slice(-280).filter(b => !b.a).map(b => [b.t + 240, b.c])); for (const b of re.values()) pt.set(b.t, b.c);
+    const p = [...pt].sort((a, b) => a[0] - b[0]), fim = Math.max(...re.keys()), o = []; let c = p[0][1];
+    for (let i = 1; i < p.length && p[i][0] <= fim; i++) for (let t = p[i - 1][0] + 60; t <= p[i][0]; t += 60) {
+      const r = re.get(t), n = r ? r.c : p[i - 1][1] + (p[i][1] - p[i - 1][1]) * (t - p[i - 1][0]) / (p[i][0] - p[i - 1][0]);
+      o.push(r ? { ...r } : { t, o: c, h: Math.max(c, n), l: Math.min(c, n), c: n, v: NaN, e: 1 }); c = n;
+    }
+    if (o.at(-1).t + 60 > em) o.at(-1).a = 1;
+    return { k: o.slice(-1500), guarda: [...re.values()].filter(b => b.t + 60 <= em).slice(-400) };
+  }
   // Um ajuste por tempo. ac = % de acerto em candles que o ajuste não viu; diário e semana não mostraram vantagem
   const PROX = {
+    '1m': { ac: 51.3, w: [-0.036114, 0.096389, -0.216284, -0.038988, 0.025999, 0.098292, -0.027219] },
     '5m': { ac: 51.7, w: [-0.034832, -0.040416, -0.063832, 0.014809, -0.048953, 0.055518, -0.005514] },
     '15m': { ac: 52.1, w: [-0.020351, -0.032395, -0.230634, 0.04632, -0.113149, 0.193392, 0.008609] },
     '1h': { ac: 52, w: [0.050405, -0.070856, -0.138261, 0.088587, -0.064198, -0.021964, 0.034399] },
@@ -293,6 +307,6 @@
   }
   const csv = txt => txt.trim().split('\n').slice(1).map(l => { const [t, o, h, w, c, v] = l.split(',').map(Number); return { t, o, h, l: w, c, v }; });
 
-  const M = { ema, rsi, atr, sma, squeeze, td, diverg, engolfo, junta, semana, aberto, emenda, aoVivo, niveis, cruza, slots, macd, proximo, PROX, normaliza, sinais, saida, abre, fecha, valor, testa, leitura, csv, DEF, LIM };
+  const M = { ema, rsi, atr, sma, squeeze, td, diverg, engolfo, junta, semana, aberto, minuto, emenda, aoVivo, niveis, cruza, slots, macd, proximo, PROX, normaliza, sinais, saida, abre, fecha, valor, testa, leitura, csv, DEF, LIM };
   if (typeof module !== 'undefined') module.exports = M; else root.Motor = M;
 })(this);
