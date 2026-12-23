@@ -1,0 +1,386 @@
+<!DOCTYPE html>
+<html lang="pt-BR"><head><meta charset="utf-8">
+<title>Simulador de BTC</title>
+<meta name="description" content="Simulador de Bitcoin sem dinheiro real, com preço ao vivo da Binance.">
+<meta name="robots" content="noindex">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;600;700&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#101418);--ink:light-dark(#101418,#f2f4f5);--mut:light-dark(#56616b,#a3afb8);--line:light-dark(#dde1e4,#2c343b);--soft:light-dark(#f3f4f5,#1a2026);--slab:#ffd84a;--volg:light-dark(#1f78d1,#4a9be8);--ouro:light-dark(#e6a800,#ffc933);--h1:#26a69a;--h2:light-dark(#a3d9d3,#b2dfdb);--h3:light-dark(#ffb5bc,#ffcdd2);--h4:#ff5252;--rsi:light-dark(#7446c4,#a98bf0);--rsm:light-dark(#b08600,#f5dc4d);--pos:light-dark(#0b7d63,#12886c);--neg:light-dark(#cf3f2c,#c23a28);--m12:light-dark(#00a02c,#2fe05c);--m50:light-dark(#e00020,#ff3b4e);--up:light-dark(#0b7d63,#35b795);--dn:light-dark(#cf3f2c,#f0705c);--blue:light-dark(#2563c9,#6fa3f5)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Manrope,system-ui,sans-serif;overflow-x:clip}
+.w{max-width:1240px;margin:auto;padding:28px max(5vw,16px)}
+section{border-top:1px solid var(--line)}
+h1{font-size:clamp(28px,4vw,38px);line-height:1.05;margin:0}h2{font-size:26px;line-height:1.15;margin:0 0 6px}h3{font-size:17px;margin:0 0 6px}
+p{margin:0 0 12px;max-width:70ch}.m{color:var(--mut);font-size:14px}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}.sp{justify-content:space-between}
+button,select,input,textarea{font:inherit;color:inherit;background:var(--bg);border:1px solid var(--mut);border-radius:6px;min-height:44px;padding:8px 14px}
+input,select,textarea{width:100%}textarea{min-height:84px;resize:vertical;display:block}
+button{cursor:pointer;font-weight:600}button:hover{background:var(--soft)}button:disabled{opacity:.45;cursor:default}
+button[aria-pressed=true],.pri{background:var(--ink);color:var(--bg);border-color:var(--ink)}.pri:hover{background:var(--ink);opacity:.88}
+:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+svg{display:block;width:100%;touch-action:pan-y}svg text{font:13px Manrope,sans-serif;fill:var(--mut)}
+.ch{height:clamp(280px,44vw,440px)}.vol .ch{height:clamp(345px,52vw,520px)}.eq{height:260px}.ih{display:flex;gap:6px;align-items:center;font-size:14px;margin-top:4px}.ih span{flex:1;font-variant-numeric:tabular-nums}.ih button{width:44px;min-height:40px;padding:0;font-size:20px;line-height:1}.emb{position:relative}.ez{position:absolute;right:0;top:0;width:28px;height:100%;min-height:0;padding:0;margin:0;border:0;background:none;writing-mode:vertical-lr;direction:rtl;accent-color:var(--volg);cursor:ns-resize;touch-action:none}.pux{height:16px;cursor:ns-resize;touch-action:none;display:grid;place-items:center}.pux::after{content:'';width:56px;height:4px;border-radius:2px;background:var(--line)}.pux:hover::after,.pux.on::after{background:var(--mut)}.sl{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-block:16px 8px}.sl>div{padding:12px 14px;border-radius:6px;color:#fff;background:#66717b}.sl>.p{background:var(--pos)}.sl>.n{background:var(--neg)}.sl.q{grid-template-columns:repeat(4,minmax(0,1fr))}.sl.c{grid-template-columns:repeat(5,minmax(0,1fr))}.sl>.s{background:#856300}.sl>.o{background:#b84d00}@media(max-width:900px){.sl.c{grid-template-columns:repeat(3,minmax(0,1fr))}}.sl b{display:block;font-size:20px;line-height:1.25}.sl span{display:block;font-size:14px;line-height:1.35}@media(max-width:600px){.sl.q,.sl.c,.sl.h{grid-template-columns:repeat(2,minmax(0,1fr))}.sl.c>:last-child{grid-column:1/-1}.sl>div{padding:10px}.sl b{font-size:16px}.sl span{font-size:13px}}.pv{margin-block:16px;padding:14px 16px;background:var(--soft);border-radius:6px}.pv p:last-child{margin:0}.bar{display:flex;gap:2px;height:14px;margin-block:8px}.bar i{border-radius:3px;background:var(--dn)}.bar i+i{background:var(--up)}.rd{min-height:22px;font-size:14px;font-variant-numeric:tabular-nums}
+.key{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:0;margin-block:16px}
+.key>div{padding:12px 14px;border-inline-start:1px solid var(--line)}.key>.slab{background:var(--slab);color:#101418;border:0}.slab .m{color:#3f3a20}
+.key b{display:block;font-size:25px;line-height:1.2;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,330px),1fr));gap:28px}
+.f{display:grid;grid-template-columns:repeat(auto-fill,minmax(145px,1fr));gap:12px;align-items:end;margin-block:14px}
+label{font-size:14px;font-weight:600;display:block}label input,label select,label textarea{font-weight:400;font-size:16px;margin-top:4px}
+.lig{display:flex;flex-wrap:wrap;gap:0 18px;align-items:center;margin-top:8px}.ck{display:flex;gap:8px;align-items:center;min-height:44px}.ck input{width:20px;min-height:20px;margin:0}
+[hidden]{display:none!important}
+table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums;font-size:14px}th,td{text-align:start;padding:8px 10px 8px 0;border-bottom:1px solid var(--line)}
+.scroll{overflow:auto;max-height:340px}.scroll th,.scroll td{white-space:nowrap}
+.up{color:var(--up)}.dn{color:var(--dn)}.ai{white-space:pre-wrap;background:var(--soft);padding:14px 16px;border-radius:6px;max-width:80ch;margin-top:12px}
+details{margin-top:14px}summary{cursor:pointer;font-weight:600;min-height:44px;padding-top:10px}
+</style></head><body>
+<main>
+<div class="w">
+  <div class="row sp"><h1>Simulador de BTC</h1><div class="row"><span class="row" id="tfs"></span><select id="faixa" aria-label="Período do gráfico" style="width:auto"><option value="60">60 candles</option><option value="120" selected>120 candles</option><option value="240">240 candles</option></select></div></div>
+  <p class="m" id="fresh" style="margin-top:8px">Carregando o histórico…</p>
+  <div class="row" id="lv" hidden style="margin-bottom:8px"><button type="button" id="lvb">Atualizar agora</button><span class="m" id="lvt" role="status"></span></div>
+  <div class="lig" role="group" aria-label="O que mostrar no gráfico"><span>Mostrar:</span><label class="ck"><input type="checkbox" id="vtu" checked>Tudo</label><label class="ck"><input type="checkbox" id="vvo" checked>Volume</label><label class="ck"><input type="checkbox" id="vsq" checked>Squeeze</label><label class="ck"><input type="checkbox" id="vtd" checked>TD 9</label><label class="ck"><input type="checkbox" id="vdv" checked>Divergência do RSI</label><label class="ck"><input type="checkbox" id="ven" checked>Engolfo</label><label class="ck"><input type="checkbox" id="vsr" checked>Suportes e resistências</label></div>
+  <div class="rd" id="rd1"></div><svg id="g1" class="ch" role="img" aria-label="Gráfico de candles do BTC"></svg><div id="g1i"></div>
+  <div class="sl" id="l1"></div><p id="r1"></p>
+  <p class="m">Avisos na ordem em que viraram: o 1º é quem virou há mais tempo para o lado da virada mais recente. Quem ainda não virou fica por último. Quanto mais avisos do mesmo lado, mais confirmado, mas também mais tarde. <b>Obs.: não é um gatilho de entrada, é apenas um alerta.</b></p>
+  <p class="m" style="margin-top:8px">Bandeira verde: cruzou para cima da média. Bandeira vermelha: cruzou para baixo. O tracejado liga a bandeira ao ponto do cruzamento. Use − e + ou arraste a barrinha embaixo do RSI e do MACD para mudar o tamanho. Use ⇅ para trocar o RSI e o MACD de lugar. A barra à direita do MACD estica ou encolhe o desenho: arraste ou use a rodinha do mouse; dois cliques voltam ao normal.</p>
+  <p class="m" id="tsr"></p>
+  <p class="m" id="tvo"><strong>Volume.</strong> Barras embaixo do preço: quanto BTC foi negociado em cada candle. Cinza: volume normal. Azul: volume muito acima do normal, pelo menos 3 vezes a média dos 20 candles anteriores e o maior dos últimos 50.</p>
+  <p class="m" id="tsq"><strong>Squeeze.</strong> Bolinha amarela embaixo dos candles: preço comprimido. Triângulo verde ou vermelho: soltou para cima ou para baixo.</p>
+  <p class="m" id="ttd"><strong>TD 9.</strong> 9 verde: a queda contou 9 candles e pode estar cansando. 9 vermelho: a alta contou 9 candles e pode estar cansando. No quadro, a cor mostra a contagem: verde para alta, vermelho para queda, laranja quando passou de 9 e cinza sem contagem. <strong>Obs.: o TD 9 não é um gatilho de entrada, é apenas um alerta.</strong></p>
+  <p class="m" id="tdv"><strong>Divergência do RSI.</strong> Linha verde ligando dois fundos: o preço caiu mais, mas o RSI não. Linha vermelha ligando dois topos: o preço subiu mais, mas o RSI não. Só aparece 5 candles depois do segundo ponto.</p>
+  <div id="ten"><p class="m"><strong>Engolfo muito forte.</strong> Seta dourada para cima: engolfo de alta. Para baixo: de baixa. Só aparece quando o candle cobre todo o corpo do anterior, fecha além do pavio dele e tem corpo e volume pelo menos 1,5 vez a média dos 20 candles anteriores. <strong>Obs.: não é um gatilho de entrada, é apenas um alerta.</strong></p></div>
+  <div class="pv" id="p1"></div>
+  <div class="key" id="k1"></div>
+</div>
+
+<section><div class="w"><h2>Análise</h2>
+  <p>Níveis calculados por regra fixa: entrada no rompimento dos últimos 20 candles, stop a 1,5 ATR e alvo a 3 ATR. São cenários para estudar, não recomendação.</p>
+  <div class="scroll"><table><thead><tr><th>Cenário</th><th>Só vale se</th><th>Entrada</th><th>Stop</th><th>Alvo</th></tr></thead><tbody id="cen"></tbody></table></div>
+</div></section>
+
+<section><div class="w"><h2>Teste sua estratégia no histórico</h2>
+  <p>Ajuste os campos. O sinal sai no fechamento do candle e a ordem entra na abertura seguinte.</p>
+  <form id="fe"><div class="f">
+    <label>Regra<select id="tipo"><option value="cruzamento">Cruzamento de médias</option><option value="rsi">RSI sobrevendido</option><option value="rompimento">Rompimento</option></select></label>
+    <label>Tempo gráfico<select id="tf"><option value="1d">Diário</option><option value="4h">4 horas</option><option value="1h">1 hora</option><option value="15m">15 minutos</option><option value="5m">5 minutos</option></select></label>
+    <label>Direção<select id="lado"><option value="compra">Só compra</option><option value="ambos">Compra e venda</option></select></label>
+    <label data-t="cruzamento">EMA rápida<input id="rapida" type="number" min="2" max="100"></label>
+    <label data-t="cruzamento">EMA lenta<input id="lenta" type="number" min="5" max="200"></label>
+    <label data-t="rsi">Período do RSI<input id="rsiN" type="number" min="2" max="50"></label>
+    <label data-t="rsi">Entra ao voltar de<input id="rsiBaixo" type="number" min="5" max="50"></label>
+    <label data-t="rsi">Sai ao chegar em<input id="rsiAlto" type="number" min="50" max="95"></label>
+    <label data-t="rompimento">Máxima de N candles<input id="entradaN" type="number" min="5" max="200"></label>
+    <label data-t="rompimento">Sai na mínima de N<input id="saidaN" type="number" min="2" max="100"></label>
+    <label>Stop, % (0 = sem)<input id="stop" type="number" min="0" max="50" step="any"></label>
+    <label>Alvo, % (0 = sem)<input id="alvo" type="number" min="0" max="500" step="any"></label>
+    <label>Risco por operação, %<input id="risco" type="number" min="0.1" max="100" step="any"></label>
+    <label>Custo por ordem, %<input id="custo" type="number" min="0" max="2" step="any"></label>
+    <label>De<input id="d0" type="date"></label><label>Até<input id="d1" type="date"></label>
+    <label class="ck"><input id="filtro" type="checkbox">Só a favor da média de 200</label>
+  </div><button class="pri">Testar</button> <span class="m" id="sTes" role="status"></span></form>
+  <div id="res" hidden><div class="key" id="k2"></div><p id="ver"></p>
+    <div class="rd" id="rd2"></div><svg id="g2" class="eq" role="img" aria-label="Evolução do saldo da estratégia e de só segurar BTC"></svg>
+    <details><summary>Ver as operações</summary><div class="scroll"><table id="ops"><thead><tr><th>Entrada</th><th>Saída</th><th>Lado</th><th>Preço de entrada</th><th>Preço de saída</th><th>Lucro, US$</th><th>Motivo</th></tr></thead><tbody></tbody></table></div></details>
+  </div>
+</div></section>
+
+<section><div class="w"><h2>Treine com a carteira fictícia</h2>
+  <p>Volte no tempo e opere sem ver o que vem depois. Cada clique avança um candle; stop e alvo são executados sozinhos.</p>
+  <div class="f"><label>Começar em<input id="rd" type="date"></label><label>Tempo gráfico<select id="rtf"><option value="1d">Diário</option><option value="4h">4 horas</option><option value="1h">1 hora</option><option value="15m">15 minutos</option><option value="5m">5 minutos</option></select></label><label>Saldo inicial, US$<input id="rs" type="number" min="100" max="10000000" value="10000"></label><button id="bNov">Começar treino</button></div>
+  <div id="conf" class="row" hidden><b>Apagar o treino atual e começar outro?</b><button id="cSim">Apagar e começar</button><button id="cNao">Manter</button></div>
+  <p class="m" id="sSal" role="status">Abrindo a carteira…</p>
+  <div id="tr" hidden>
+    <div class="key" id="k3"></div><div class="rd" id="rd3"></div><svg id="g3" class="ch" role="img" aria-label="Gráfico do treino"></svg><div id="g3i"></div>
+    <div class="sl" id="l3"></div><p id="r3"></p>
+    <div class="pv" id="p3"></div>
+    <div class="row" style="margin-block:14px"><button class="pri" id="b1">Avançar 1 candle</button><button id="b5">Avançar 5</button><button id="bFe">Fechar posição</button></div>
+    <div class="f" id="ord"><label>Stop, %<input id="os" type="number" min="0.1" max="50" step="any" value="5"></label><label>Alvo, % (0 = sem)<input id="oa" type="number" min="0" max="500" step="any" value="10"></label><label>Risco do saldo, %<input id="or" type="number" min="0.1" max="100" step="any" value="1"></label><button id="bC">Comprar</button><button id="bV">Vender</button></div>
+    <p class="m" id="msg" role="status"></p>
+    <div class="scroll"><table id="ops3"><thead><tr><th>Entrada</th><th>Saída</th><th>Lado</th><th>Preço de entrada</th><th>Preço de saída</th><th>Lucro, US$</th><th>Motivo</th></tr></thead><tbody></tbody></table></div>
+  </div>
+</div></section>
+
+<section><div class="w m"><h3>O que esta simulação não cobre</h3><p>Preços BTCUSDT à vista do arquivo público da Binance, em horário UTC. O gráfico principal busca os candles mais novos direto na Binance a cada 10 segundos, enquanto a página está aberta. O treino e as simulações usam só o histórico, que vai até 22/12/2026. Bandeiras, setas e o 9 só aparecem com o candle fechado; os quadros usam o preço da atualização. O histórico diário e de 4 horas começa em 2020; os de 1 hora e de 15 minutos, em 2024; o de 5 minutos, em 2026. O teste não inclui a taxa de financiamento de posições vendidas, falhas da corretora nem impostos. Resultado passado não garante resultado futuro. Nada aqui envia ordens reais.</p></div></section>
+</main>
+<script src="engine.js"></script>
+<script>{
+const M=Motor,$=i=>document.getElementById(i),NS='http://www.w3.org/2000/svg';
+const nf=(v,d=0)=>v==null||!isFinite(v)?'–':v.toLocaleString('pt-BR',{minimumFractionDigits:d,maximumFractionDigits:d});
+const pc=(v,d=1)=>v==null?'–':(v>0?'+':v<0?'−':'')+nf(Math.abs(v),d)+'%',us=v=>'US$ '+nf(v);
+const dt=(t,tf)=>new Date(t*1e3).toLocaleString('pt-BR',{timeZone:'UTC',day:'2-digit',month:'2-digit',year:'2-digit',...(tf&&tf!=='1d'?{hour:'2-digit',minute:'2-digit'}:{})});
+const iso=t=>new Date(t*1e3).toISOString().slice(0,10),sec=d=>Date.parse(d+'T00:00:00Z')/1e3;
+const el=(n,a,p,tx)=>{const e=document.createElementNS(NS,n);for(const k in a)e.setAttribute(k,a[k]);if(tx!=null)e.textContent=tx;p&&p.append(e);return e};
+const cells=(tb,rows)=>tb.replaceChildren(...rows.map(r=>{const tr=document.createElement('tr');r.forEach(c=>{const td=document.createElement('td');td.textContent=c;tr.append(td)});return tr}));
+const key=(id,xs)=>$(id).replaceChildren(...xs.map(([l,v,s,c])=>{const d=document.createElement('div');if(c)d.className=c;const a=document.createElement('span'),b=document.createElement('b'),e=document.createElement('span');a.className=e.className='m';a.textContent=l;b.textContent=v;e.textContent=s||'';d.append(a,b,e);return d}));
+const opRows=(ops,tf)=>ops.slice().reverse().map(o=>[dt(o.t0,tf),dt(o.t1,tf),o.dir>0?'Compra':'Venda',nf(o.px0),nf(o.px1),(o.lucro>0?'+':o.lucro<0?'−':'')+nf(Math.abs(o.lucro)),o.por]);
+const mem={get(k){try{return JSON.parse(localStorage.getItem('simbtc.'+k))}catch{return null}},set(k,v){try{localStorage.setItem('simbtc.'+k,JSON.stringify(v))}catch{}}};
+const D={};const load=tf=>D[tf]??=tf==='1h'?load('15m').then(k=>M.junta(k,3600)).catch(e=>{delete D[tf];throw e}):fetch('btc-'+tf+'.csv').then(r=>{if(!r.ok)throw Error(r.status);return r.text()}).then(M.csv).catch(e=>{delete D[tf];throw e});
+
+// Bandeira verde embaixo do ponto (cruzou para cima), vermelha em cima (cruzou para baixo).
+// Procura o espaço livre mais próximo: duro = o que ela nunca pode tocar; leve = evita se der.
+const FOLGA=3;
+// Faixa vertical que uma linha ocupa entre xa e xb
+function faixa(v,s,y,xa,xb){let lo=1/0,hi=-1/0;for(let i=Math.max(1,Math.floor(xa/s-.5));i<=Math.min(v.length-1,Math.ceil(xb/s+.5));i++){if(v[i-1]==null||v[i]==null)continue;const x0=(i-.5)*s,x1=(i+.5)*s,a=Math.max(xa,x0),b=Math.min(xb,x1);if(a>b)continue;for(const q of[a,b]){const w=y(v[i-1]+(v[i]-v[i-1])*(q-x0)/s);lo=Math.min(lo,w);hi=Math.max(hi,w)}}return lo<=hi?[[lo,hi]]:[]}
+// Ponto exato em que a linha a cruza a linha b, entre o candle i-1 e o i
+function ponto(a,b,i,s,y){if(!i||a[i-1]==null||b[i-1]==null)return[(i+.5)*s,y(a[i])];const p=a[i-1]-b[i-1],q=a[i]-b[i],f=p===q?1:p/(p-q);return[(i-.5+f)*s,y(a[i-1]+f*(a[i]-a[i-1]))]}
+function flag(svg,x,y,d,z,W,H,duro,leve,postas){
+  const L=z*1.4,A=2*z,achar=(l,d,obs,e)=>{const xa=(l>0?x:x-L)-FOLGA,xb=(l>0?x+L:x)+FOLGA,o=obs(xa,xb).concat(postas.filter(p=>p[1]>xa&&p[0]<xb).map(p=>[p[2],p[3]]));
+    for(let t=d>0?y+e:y-e-A;t>=1&&t+A<=H-1;t+=d)if(!o.some(([a,b])=>b+FOLGA>t&&a-FOLGA<t+A))return t;return null};
+  const lados=x+L+2>W?[-1]:x-L<2?[1]:[1,-1],tr=postas.tr??=[],tudo=(a,b)=>duro(a,b).concat(leve(a,b),tr.filter(p=>p[0]>a&&p[0]<b).map(p=>[p[1],p[2]]));let m=null;
+  for(const[dd,obs,e]of[[d,tudo,16],[d,tudo,FOLGA],[d,duro,FOLGA],[-d,duro,FOLGA]]){for(const l of lados){const t=achar(l,dd,obs,e);if(t!=null&&(!m||Math.abs(t+z-y)<Math.abs(m.t+z-y)-4))m={t,l}}if(m)break}
+  if(!m)return;const{t,l}=m,co=d>0?'var(--m12)':'var(--m50)',g=el('g',{class:'flag'},svg);postas.push([l>0?x:x-L,l>0?x+L:x,t,t+A]);
+  // Tracejado da bandeira até o cruzamento
+  const y1=t>y?t:t+A;tr.push([x,Math.min(y,y1),Math.max(y,y1)]);el('path',{class:'liga',d:`M${x} ${y1}V${y}`,stroke:co,'stroke-width':1.3,'stroke-dasharray':'3 2'},svg);
+  el('path',{d:`M${x} ${t}V${t+A}`,stroke:'var(--ink)','stroke-width':1.5},g);el('path',{d:`M${x} ${t}l${l*L} ${z*.6}l${-l*L} ${z*.6}z`,fill:co},g);
+}
+// Linhas de divergência: segmentos na tela, desenho e espaço ocupado (para as bandeiras desviarem)
+const segs=(dv,q,x,y)=>dv.map(o=>{const u=o[q+'a'],v=o[q+'b'],i=Math.max(0,o.a),w=u+(v-u)*(i-o.a)/(o.b-o.a);return{d:o.d,x0:x(i),y0:y(w),x1:x(o.b),y1:y(v),ini:o.a>=0}});
+const pega=(sg,a,b)=>sg.flatMap(q=>{const l=Math.max(a,q.x0-3),r=Math.min(b,q.x1+3);if(l>r)return[];const f=v=>q.y0+(q.y1-q.y0)*Math.max(0,Math.min(1,(v-q.x0)/(q.x1-q.x0||1))),m=f(l),n=f(r);return[[Math.min(m,n)-3,Math.max(m,n)+3]]});
+const risca=(svg,sg)=>sg.forEach(q=>{const co=q.d>0?'var(--m12)':'var(--m50)',g=el('g',{class:'dv'},svg),d=`M${q.x0} ${q.y0}L${q.x1} ${q.y1}`;el('path',{d,stroke:'var(--bg)','stroke-width':4.5,fill:'none'},g);el('path',{d,class:'dvl',stroke:co,'stroke-width':2,fill:'none'},g);for(const[a,b,s]of[[q.x0,q.y0,q.ini],[q.x1,q.y1,true]])s&&el('circle',{cx:a,cy:b,r:3,fill:co,stroke:'var(--bg)'},g)});
+function candles(svg,rd,all,n,tf,lv=[]){
+  const k=all.slice(-n),W=svg.clientWidth,H=svg.clientHeight;if(!W)return;svg.replaceChildren();
+  const vo=$('vvo').checked,VH=vo?Math.round(H*.17):0,R=62,B=24+VH,c=all.map(x=>x.c),e12=M.ema(c,12).slice(-n),e50=M.ema(c,50).slice(-n);
+  const vs=k.flatMap(x=>[x.h,x.l]).concat(lv.map(l=>l.v));let lo=Math.min(...vs),hi=Math.max(...vs);const pad=(hi-lo)*.05;lo-=pad;hi+=pad;
+  const s=(W-R)/k.length,x=i=>(i+.5)*s,y=v=>8+(hi-v)/(hi-lo)*(H-B-8),bw=Math.max(1.5,Math.min(12,s*.68));
+  const raw=(hi-lo)/5,p=10**Math.floor(Math.log10(raw)),st=[1,2,5,10].map(m=>m*p).find(m=>m>=raw);
+  // Suportes (verde) e resistências (vermelho) tracejados; o preço vai na régua da direita
+  const nv=$('vsr').checked?M.niveis(all):[],vis=nv.filter(q=>q.p>lo&&q.p<hi).map(q=>({...q,y:y(q.p)})),rot=[];
+  vis.slice().sort((a,b)=>b.n-a.n).forEach(q=>{if(Math.abs(q.y-y(k.at(-1).c))>18&&!rot.some(r=>Math.abs(r.y-q.y)<15))rot.push(q)});
+  vis.forEach(q=>el('line',{class:'sr',x1:0,x2:W-R,y1:q.y,y2:q.y,stroke:q.d>0?'var(--pos)':'var(--neg)','stroke-width':1.5,'stroke-dasharray':'9 6'},svg));
+  rot.forEach(q=>el('text',{x:W-R+6,y:q.y+4,style:`fill:var(--${q.d>0?'up':'dn'});font-weight:700`},svg,nf(q.p)));
+  if(svg.id==='g1'){const f=(d,n)=>{const l=nv.filter(q=>q.d===d);return n+': '+(l.length?l.map(q=>`${nf(q.p)} (${q.n} toques)`).join(', '):'nenhum por perto')+'.'};$('tsr').textContent=`Suportes e resistências. ${f(-1,'Resistências, em vermelho')} ${f(1,'Suportes, em verde')} São preços em que o gráfico já virou pelo menos 3 vezes nos últimos 500 candles. São zonas aproximadas e podem ser rompidas.`}
+  for(let v=Math.ceil(lo/st)*st;v<hi;v+=st){el('line',{x1:0,x2:W-R,y1:y(v),y2:y(v),stroke:'var(--line)'},svg);if(!lv.some(l=>Math.abs(y(l.v)-y(v))<15)&&!rot.some(q=>Math.abs(q.y-y(v))<15)&&Math.abs(y(k.at(-1).c)-y(v))>15)el('text',{x:W-R+6,y:y(v)+4},svg,nf(v))}
+  const nt=Math.max(2,Math.floor((W-R)/130));for(let j=0;j<nt;j++){const i=Math.floor((j+.5)*k.length/nt);el('text',{x:x(i),y:H-5,'text-anchor':'middle'},svg,dt(k[i].t,tf))}
+  // Volume fora do normal: pelo menos 3 vezes a média dos 20 candles anteriores e o maior dos últimos 50
+  const va=k.map((b,i)=>{const j=all.length-k.length+i;if(j<50)return 0;let m=0,g=0;for(let q=j-50;q<j;q++){g=Math.max(g,all[q].v);if(q>=j-20)m+=all[q].v/20}return m&&b.v>g&&b.v>=3*m?b.v/m:0});
+  // Volume: faixa própria embaixo do preço, cinza no normal e azul nos maiores
+  if(vo){const mv=Math.max(...k.map(b=>b.v))||1,z=H-24,a=VH-8;el('line',{x1:0,x2:W-R,y1:z,y2:z,stroke:'var(--line)'},svg);k.forEach((b,i)=>{const h=Math.max(1,b.v/mv*a);el('rect',{class:va[i]?'vo va':'vo',x:x(i)-bw/2,y:z-h,width:bw,height:h,fill:va[i]?'var(--volg)':'var(--mut)',opacity:va[i]?1:.35},svg)});
+    el('text',{x:W-R+6,y:z-a+10},svg,'Volume');el('text',{x:W-R+6,y:z-a+26},svg,new Intl.NumberFormat('pt-BR',{notation:'compact',maximumFractionDigits:1}).format(mv))}
+  const eg=M.engolfo(all.slice(-n-21)).slice(-n).map((v,i)=>$('ven').checked&&Math.abs(v)>2&&!k[i].a?v:0);
+  k.forEach((b,i)=>{const up=b.c>=b.o,co=up?'var(--up)':'var(--dn)',a=y(Math.max(b.o,b.c)),h=Math.max(1,y(Math.min(b.o,b.c))-a);el('line',{x1:x(i),x2:x(i),y1:y(b.h),y2:y(b.l),stroke:co},svg);el('rect',{x:x(i)-bw/2,y:a,width:bw,height:h,fill:co,stroke:co},svg)});
+  const g=el('g',{'clip-path':'url(#c'+svg.id+')'},svg);el('rect',{x:0,y:0,width:W-R,height:H-B},el('clipPath',{id:'c'+svg.id},svg));
+  [[e12,'var(--m12)',''],[e50,'var(--m50)','']].forEach(([e,co,da])=>{const d=e.map((v,i)=>v==null?'':(i&&e[i-1]!=null?'L':'M')+x(i)+' '+y(v)).join('');if(d)el('path',{d,class:'ser',fill:'none',stroke:co,'stroke-width':2.5,'stroke-dasharray':da},g)});
+  lv.forEach(l=>{el('line',{x1:0,x2:W-R,y1:y(l.v),y2:y(l.v),stroke:'var(--ink)','stroke-dasharray':'2 3'},svg);el('text',{x:6,y:y(l.v)-5,style:'fill:var(--ink);font-weight:700;paint-order:stroke;stroke:var(--bg);stroke-width:4px'},svg,l.n+' '+nf(l.v))});
+  const ab=k.at(-1).a,so=a=>(ab&&(a[a.length-1]=0),a),fx=so(M.cruza(M.ema(c,12),M.ema(c,50)).slice(-n));const off=Math.min(all.length,1500)-k.length,dv=$('vdv').checked?M.diverg(all.slice(-1500)).map(o=>({...o,a:o.a-off,b:o.b-off})).filter(o=>o.b>0):[],sp=segs(dv,'p',x,y);risca(svg,sp);
+  const ps=[],fd=(a,b)=>[...vis.map(q=>[q.y-1,q.y+1]),...pega(sp,a,b),...faixa(e12,s,y,a,b),...faixa(e50,s,y,a,b),...k.flatMap((q,j)=>x(j)+bw/2>a&&x(j)-bw/2<b?[[y(q.h),y(q.l)]]:[])],fl=()=>lv.flatMap(l=>[[y(l.v)-16,y(l.v)]]);fx.forEach((d,i)=>d&&flag(svg,...ponto(e12,e50,i,s,y),d,s<5?7:9,W-R,H-B,fd,fl,ps));
+  const ps9=[];
+  // TD 9: selo no candle em que a contagem chega a 9, sem encostar em candle, média ou bandeira
+  if($('vtd').checked){const w=s<5?11:14,h=s<5?13:16;M.td(all.slice(-n-200)).slice(-n).forEach((v,i)=>{if(Math.abs(v)!==9||k[i].a)return;
+    const X=Math.max(w/2+1,Math.min(W-R-w/2-1,x(i))),a=X-w/2-2,b=X+w/2+2,ob=[...fd(a,b),...fl(),...ps.concat(ps9).filter(p=>p[1]>a&&p[0]<b).map(p=>[p[2],p[3]]),...(ps.tr??[]).filter(p=>p[0]>a&&p[0]<b).map(p=>[p[1],p[2]])];
+    const acha=d=>{for(let t=d>0?y(k[i].l)+4:y(k[i].h)-4-h;t>=1&&t+h<=H-B-12;t+=d)if(!ob.some(([p,q])=>q+2>t&&p-2<t+h))return t;return null},t=acha(v<0?1:-1)??acha(v<0?-1:1);if(t==null)return;
+    ps9.push([X-w/2,X+w/2,t,t+h]);const g=el('g',{class:'td'},svg);el('rect',{x:X-w/2,y:t,width:w,height:h,rx:3,fill:v<0?'var(--pos)':'var(--neg)'},g);el('text',{x:X,y:t+h/2+(s<5?3.6:4.4),'text-anchor':'middle',style:`fill:#fff;font-weight:700;font-size:${s<5?10:12}px`},g,'9')})}
+  // Engolfo: seta dourada embaixo (alta) ou em cima (baixa) do candle, no espaço livre mais próximo
+  {const w=s<5?9:13,h=s<5?11:15;eg.forEach((v,i)=>{if(!v)return;const X=x(i),a=X-w/2-1,b=X+w/2+1,ob=[...fd(a,b),...fl(),...ps.concat(ps9).filter(p=>p[1]>a&&p[0]<b).map(p=>[p[2],p[3]]),...(ps.tr??[]).filter(p=>p[0]>a&&p[0]<b).map(p=>[p[1],p[2]])];
+    const acha=(d,max)=>{const t0=d>0?y(k[i].l)+4:y(k[i].h)-4-h;for(let t=t0;t>=1&&t+h<=H-B-11&&Math.abs(t-t0)<=max;t+=d)if(!ob.some(([p,q])=>q+2>t&&p-2<t+h))return t;return null},d=v>0?1:-1,t=acha(d,45)??acha(-d,45)??acha(d,999)??acha(-d,999);if(t==null)return;
+    ps9.push([X-w/2,X+w/2,t,t+h]);const p=d>0?t:t+h,m=p+d*h*.55,f=p+d*h,c=w*.17;el('path',{class:'eng',d:`M${X} ${p}L${X+w/2} ${m}H${X+c}V${f}H${X-c}V${m}H${X-w/2}z`,fill:'var(--ouro)'},svg)})}
+  // Squeeze: faixa de marcas no pé do gráfico
+  if($('vsq').checked){const q=M.squeeze(all.slice(-n-200)),a=q.lig.slice(-n),b=so(q.sol.slice(-n)),yy=H-B-5,z=Math.max(3.5,Math.min(5,s*.45));
+    a.forEach((v,i)=>v&&el('circle',{class:'sq',cx:x(i),cy:yy,r:Math.max(1.2,Math.min(3,s*.3)),fill:'var(--rsm)'},svg));
+    b.forEach((v,i)=>v&&el('path',{class:'sq',d:`M${x(i)-z} ${yy+v*z*.8}h${2*z}L${x(i)} ${yy-v*z*.8}z`,fill:v>0?'var(--m12)':'var(--m50)',stroke:'var(--bg)','stroke-width':.8},svg))}
+  const L=k.at(-1).c;el('rect',{x:W-R+1,y:y(L)-11,width:R-1,height:22,fill:'var(--slab)'},svg);el('text',{x:W-R+6,y:y(L)+5,style:'fill:#101418;font-weight:700'},svg,nf(L));
+  const cur=el('line',{y1:0,y2:H-24,stroke:'var(--mut)',visibility:'hidden'},svg),mv=indic($(svg.id+'i'),c,n,s,W-R,dv,ab);
+  const show=i=>{const b=k[i];rd.textContent=`${dt(b.t,tf)}  Abr ${nf(b.o)}  Máx ${nf(b.h)}  Mín ${nf(b.l)}  Fch ${nf(b.c)}${vo?`  Vol ${nf(b.v,b.v<100?1:0)} BTC${va[i]?` (${nf(va[i],1)}x a média)`:''}`:''}  |  EMA 12 (verde) ${nf(e12[i])}  EMA 50 (vermelha) ${nf(e50[i])}`+(fx[i]?`  |  EMA 12 cruzou para ${fx[i]>0?'cima':'baixo'}`:'')+(eg[i]?`  |  Engolfo de ${eg[i]>0?'alta':'baixa'} muito forte`:'');mv(i)};show(k.length-1);
+  svg.onpointermove=e=>{const i=Math.max(0,Math.min(k.length-1,Math.floor((e.clientX-svg.getBoundingClientRect().left)/s)));cur.setAttribute('x1',x(i));cur.setAttribute('x2',x(i));cur.setAttribute('visibility','visible');show(i)};
+  svg.onpointerleave=()=>{cur.setAttribute('visibility','hidden');show(k.length-1)};
+}
+// Painéis de RSI e MACD: altura ajustável, igual no gráfico principal e no treino
+const PAD=110,LIMH=[60,420],ALT={r:PAD,m:PAD},lim=v=>Math.round(Math.max(LIMH[0],Math.min(LIMH[1],v)));
+{const a=mem.get('altura');for(const q in ALT)if(Number.isFinite(a?.[q]))ALT[q]=lim(a[q])}
+const caixas=[];
+// Escala do MACD: estica ou encolhe o desenho a partir do zero. Vai de 0,5x a 8x (o controle anda em potências de 2)
+let ESC=mem.get('escala');ESC=Number.isFinite(ESC)?Math.max(-1,Math.min(3,ESC)):0;
+const vezes=()=>nf(2**ESC,1)+'x';
+function escala(v,salvar=true){v=Math.max(-1,Math.min(3,v));ESC=Math.abs(v)<.08?0:Math.round(v*20)/20;for(const b of caixas){b.ez.value=ESC;b.ez.setAttribute('aria-valuetext',vezes());b.draw?.()}if(salvar)mem.set('escala',ESC)}
+// Ordem dos painéis: o botão ⇅ troca RSI e MACD de lugar, no gráfico principal e no treino
+let macdAntes=mem.get('macdAntes')===true;
+function arruma(){for(const b of caixas)for(const q of macdAntes?['m','r']:['r','m'])b.box.append(...b[q].nos)}
+function altura(q,v,salvar=true){ALT[q]=lim(v);for(const b of caixas){b[q].svg.style.height=ALT[q]+'px';b[q].menos.disabled=ALT[q]<=LIMH[0];b[q].mais.disabled=ALT[q]>=LIMH[1];b.draw?.()}if(salvar)mem.set('altura',ALT)}
+for(const id of['g1i','g3i']){
+  const b={box:$(id)};caixas.push(b);$(id).painel=b;
+  for(const[q,nome]of[['r','RSI'],['m','MACD']]){
+    const h=document.createElement('div'),t=document.createElement('span'),svg=el('svg',{role:'img','aria-label':'Gráfico do '+nome}),px=document.createElement('div');h.className='ih';px.className='pux';px.title='Arraste para mudar a altura. Dois cliques voltam ao padrão.';
+    const bt=(x,l,d)=>{const e=document.createElement('button');e.type='button';e.textContent=x;e.title=e.ariaLabel=l+' o '+nome;e.onclick=()=>altura(q,ALT[q]+d);return e};
+    const menos=bt('−','Diminuir',-50),mais=bt('+','Aumentar',50),tr=document.createElement('button');tr.type='button';tr.className='troca';tr.textContent='⇅';tr.title=tr.ariaLabel='Trocar RSI e MACD de lugar';tr.onclick=()=>{macdAntes=!macdAntes;mem.set("macdAntes",macdAntes);arruma();tr.focus({preventScroll:true})};h.append(t,tr,menos,mais);b[q]={t,svg,menos,mais,nos:[h,svg,px]};
+    if(q==='m'){const w=document.createElement('div'),z=document.createElement('input');w.className='emb';z.type='range';z.className='ez';z.min=-1;z.max=3;z.step=.05;z.value=ESC;z.title='Esticar o MACD: arraste ou use a rodinha do mouse. Dois cliques voltam ao normal.';z.ariaLabel='Esticar o MACD na vertical';
+      let zf=0;z.oninput=()=>{const v=+z.value;cancelAnimationFrame(zf);zf=requestAnimationFrame(()=>escala(v))};z.ondblclick=()=>{cancelAnimationFrame(zf);escala(0)};
+      w.addEventListener('wheel',e=>{if(e.ctrlKey||!e.deltaY||e.clientX<w.getBoundingClientRect().right-62)return;e.preventDefault();const p=Math.sign(e.deltaY)*-.15;escala(Math.abs(ESC)<.01||Math.sign(ESC)===Math.sign(ESC+p)?ESC+p:0)},{passive:false});
+      w.append(svg,z);b.ez=z;b.m.nos=[h,w,px]}
+    let y0=null,h0,raf=0;px.onpointerdown=e=>{y0=e.clientY;h0=ALT[q];px.setPointerCapture(e.pointerId);px.classList.add('on');e.preventDefault()};
+    px.onpointermove=e=>{if(y0==null)return;const v=h0+e.clientY-y0;cancelAnimationFrame(raf);raf=requestAnimationFrame(()=>altura(q,v,false))};
+    px.onpointerup=px.onpointercancel=e=>{if(y0==null)return;cancelAnimationFrame(raf);if(e.type==='pointerup'&&Math.abs(e.clientY-y0)>2)ALT[q]=lim(h0+e.clientY-y0);y0=null;px.classList.remove('on');altura(q,ALT[q])};
+    px.ondblclick=()=>altura(q,PAD);
+  }
+}
+arruma();for(const q in ALT)altura(q,ALT[q],false);escala(ESC,false);
+function indic(box,c,n,s,PW,dv,ab){
+  const b=box.painel,r0=M.rsi(c,14),a0=M.sma(r0,14),r=r0.slice(-n),ra=a0.slice(-n),q=M.macd(c),m=q.m.slice(-n),g=q.s.slice(-n),h=q.h.slice(-n),x=i=>(i+.5)*s;
+  const so=a=>(ab&&(a[a.length-1]=0),a),fr=so(M.cruza(r0,a0).slice(-n)),fm=so(M.cruza(q.m,q.s).slice(-n)),mx=[...m,...g,...h].reduce((a,v)=>Math.max(a,Math.abs(v??0)),1e-9),diz=d=>d?`  cruzou para ${d>0?'cima':'baixo'}`:'';
+  // Barras do MACD como no TradingView: forte quando se afasta do zero, fraca quando volta para ele
+  const h0=q.h.at(-n-1),bar=i=>{const a=i?h[i-1]:h0,v=h[i];return v>=0?(a==null||v>=a?1:2):(a!=null&&v>a?3:4)},NB=['','verde forte','verde fraca','vermelha fraca','vermelha forte'];
+  b.draw=()=>{
+    const A=b.r.svg,B=b.m.svg,HR=ALT.r,HM=ALT.m,yr=v=>8+(100-v)/100*(HR-16),zz=H=>Math.min(9,Math.max(s<5?4:5,H/28)),pm=Math.min(HM*.3,2*zz(HM)+19),ym=v=>HM/2-v/mx*2**ESC*(HM-2*pm)/2;A.replaceChildren();B.replaceChildren();
+    // O que passar da altura do painel, com a escala ampliada, é cortado na borda
+    const ci='corte'+(indic.n=(indic.n||0)+1);el('rect',{x:0,y:0,width:PW,height:HM},el('clipPath',{id:ci},B));const C=el('g',{'clip-path':`url(#${ci})`},B);
+    const ln=(o,v,y,co)=>{const d=v.map((z,i)=>z==null?'':(i&&v[i-1]!=null?'L':'M')+x(i)+' '+y(z)).join('');if(d)el('path',{class:'ser',d,fill:'none',stroke:co,'stroke-width':2},o)};
+    // Fundo: verde fraco de 50 a 70 e forte acima; vermelho fraco de 50 a 30 e forte abaixo
+    [[100,70,'--m12',.32],[70,50,'--m12',.11],[50,30,'--m50',.08],[30,0,'--m50',.26]].forEach(([a,b,c,op])=>el('rect',{x:0,y:yr(a),width:PW,height:yr(b)-yr(a),fill:`var(${c})`,opacity:op},A));
+    (HR>=90?[70,50,30]:[50]).forEach(v=>{el('line',{x1:0,x2:PW,y1:yr(v),y2:yr(v),stroke:v===50?'var(--ink)':'var(--mut)','stroke-width':v===50?1.5:1.2,'stroke-dasharray':'7 5'},A);el('text',{x:PW+6,y:yr(v)+4},A,v)});
+    el('line',{x1:0,x2:PW,y1:ym(0),y2:ym(0),stroke:'var(--line)'},B);el('text',{x:PW+6,y:ym(0)+4},B,'0');
+    h.forEach((v,i)=>v!=null&&el('rect',{x:x(i)-Math.max(1,s*.3),width:Math.max(1.5,s*.6),y:Math.min(ym(0),ym(v)),height:Math.max(.5,Math.abs(ym(v)-ym(0))),fill:`var(--h${bar(i)})`},C));
+    // Sombra: verde acima de 70, vermelha abaixo de 30, mais forte quanto mais longe da linha
+    for(const[L,F,c,u]of[[70,100,'--m12',1],[30,0,'--m50',-1]]){let d='';for(let i=1;i<r.length;i++){const a=r[i-1],b=r[i];if(a==null||b==null)continue;const A1=(a-L)*u,B1=(b-L)*u;if(A1<=0&&B1<=0)continue;const f=(L-a)/(b-a),X=x(i-1+f),p=A1>0?[x(i-1),yr(a)]:[X,yr(L)],q=B1>0?[x(i),yr(b)]:[X,yr(L)];d+=`M${p[0]} ${yr(L)}L${p[0]} ${p[1]}L${q[0]} ${q[1]}L${q[0]} ${yr(L)}Z`}
+      if(!d)continue;const id='som'+(indic.n=(indic.n||0)+1),G=el('linearGradient',{id,gradientUnits:'userSpaceOnUse',x1:0,x2:0,y1:yr(L),y2:yr(F)},A);[[0,.1],[.5,.75],[1,1]].forEach(([o,p])=>el('stop',{offset:o,style:`stop-color:var(${c});stop-opacity:${p}`},G));el('path',{class:'som',d,fill:`url(#${id})`},A)}
+    ln(A,ra,yr,'var(--rsm)');// RSI verde acima da média e vermelho abaixo; a cor troca no ponto exato do cruzamento
+    const cor={1:'',[-1]:'',0:''};let ant=0;for(let i=1;i<r.length;i++){if(r[i-1]==null||r[i]==null)continue;const P=(j,v)=>x(j)+' '+yr(v),d0=ra[i-1]==null?0:r[i-1]-ra[i-1],d1=ra[i]==null?0:r[i]-ra[i],s0=Math.sign(d0)||ant||Math.sign(d1),s1=Math.sign(d1)||s0;
+      if(s0===s1||!s0)cor[s1]+=`M${P(i-1,r[i-1])}L${P(i,r[i])}`;else{const f=d0/(d0-d1),X=P(i-1+f,r[i-1]+f*(r[i]-r[i-1]));cor[s0]+=`M${P(i-1,r[i-1])}L${X}`;cor[s1]+=`M${X}L${P(i,r[i])}`}ant=s1}
+    for(const[k,c]of[[0,'--rsi'],[1,'--m12'],[-1,'--m50']])if(cor[k])el('path',{class:'ser',d:cor[k],fill:'none',stroke:`var(${c})`,'stroke-width':2.2,'stroke-linecap':'round'},A);ln(C,g,ym,'var(--m50)');ln(C,m,ym,'var(--m12)');
+    const sr=segs(dv,'r',x,yr);risca(A,sr);const pr=[],pb=[],gr=[70,50,30].map(v=>[yr(v),yr(v)]),dr=(a,b)=>[...pega(sr,a,b),...faixa(r,s,yr,a,b),...faixa(ra,s,yr,a,b)],dm=(a,b)=>[...faixa(m,s,ym,a,b),...faixa(g,s,ym,a,b)],
+      bs=(a,b)=>h.flatMap((v,j)=>v!=null&&x(j)+s*.3>a&&x(j)-s*.3<b?[[Math.min(ym(0),ym(v)),Math.max(ym(0),ym(v))]]:[]);
+    fr.forEach((d,i)=>d&&flag(A,...ponto(r,ra,i,s,yr),d,zz(HR),PW,HR,dr,()=>gr,pr));fm.forEach((d,i)=>{if(!d)return;const o=ponto(m,g,i,s,ym);if(o[1]<4||o[1]>HM-4)return;flag(B,...o,d,zz(HM),PW,HM,dm,bs,pb)});
+    const cu=[[A,HR],[B,HM]].map(([o,H])=>el('line',{y1:0,y2:H,stroke:'var(--mut)'},o));
+    b.mv=i=>{b.r.t.textContent=`RSI 14 ${nf(r[i],1)}  média (amarela) ${nf(ra[i],1)}`+(ra[i]==null||r[i]===ra[i]?'':r[i]>ra[i]?'  acima':'  abaixo')+diz(fr[i]);b.m.t.textContent=`MACD (verde) ${nf(m[i],1)}  sinal (vermelha) ${nf(g[i],1)}`+(h[i]==null?'':`  barra ${NB[bar(i)]}`)+diz(fm[i])+(ESC?`  |  esticado ${vezes()}`:'');for(const l of cu){l.setAttribute('x1',x(i));l.setAttribute('x2',x(i));l.setAttribute('visibility',i===r.length-1?'hidden':'visible')}};
+    b.mv(r.length-1);
+  };
+  b.draw();return i=>b.mv(i);
+}
+function tend(box,res,k){
+  const s=M.slots(k),dec=k.at(-1).c>1e3?1:2;
+  // Avisos na ordem em que viraram: vale o lado da virada mais recente; quem virou para ele há mais tempo é o 1º.
+  // Quem ainda está do outro lado vai para o fim
+  const br=[['RSI',s[2]],['MACD',s[1]],['EMAs',s[0]]].map(([n,o])=>({...o,n})),R=br.filter(o=>o.d).reduce((a,o)=>!a||o.h<a.h?o:a,null)?.d||0,av=[...br.filter(o=>R&&o.d===R).sort((a,b)=>b.h-a.h),...br.filter(o=>!R||o.d!==R)];
+  box.replaceChildren(...av.map((o,i)=>{const d=document.createElement('div');d.className=o.d>0?'p':o.d<0?'n':'';
+    [['span',`${i+1}º aviso: ${o.n}`],['b',o.d>0?'▲ Alta':o.d<0?'▼ Baixa':'Neutro'],['span',o.d==null?'sem dados':R&&o.d!==R?'ainda não virou':o.h?`virou há ${o.h} candle${o.h>1?'s':''}`:'virou neste candle'],['span',`${nf(o.x,dec)} / ${nf(o.y,dec)}`]].forEach(([t,x])=>{const e=document.createElement(t);e.textContent=x;d.append(e)});return d}));
+  if($('vsq').checked){const q=M.squeeze(k.slice(-1500)),u=q.lig.length-1;let n0=0;while(q.lig[u-n0])n0++;let h=0;while(h<=5&&!q.sol[u-h])h++;const v=h<=5&&!n0?q.sol[u-h]:0,d=document.createElement('div');d.className=n0?'s':v>0?'p':v<0?'n':'';
+    [['span','Squeeze'],['b',n0?'● Comprimido':v>0?'▲ Soltou':v<0?'▼ Soltou':'Livre'],['span',n0?`há ${n0} candle${n0>1?'s':''}`:v?`para ${v>0?'cima':'baixo'}, ${h?`há ${h} candle${h>1?'s':''}`:'neste candle'}`:'sem compressão']].forEach(([t,x])=>{const e=document.createElement(t);e.textContent=x;d.append(e)});box.append(d)}
+  if($('vtd').checked){const v=M.td(k.slice(-1500)).at(-1),a=Math.abs(v),f=a===8||a===9,q=v<0?'queda':'alta',d=document.createElement('div');d.className=!v?'':a>9?'o':v>0?'p':'n';
+    [['span','TD 9'],['b',!v?'Sem contagem':a>9?'Passou de 9':`${v<0?'Queda':'Alta'}: ${a} de 9`],['span',!v?'fechamento igual ao de 4 candles antes':f?`${q} pode estar cansando`:a>9?`${q} já conta ${a} candles`:`contando a ${q}`]].forEach(([t,x])=>{const e=document.createElement(t);e.textContent=x;d.append(e)});box.append(d)}
+  if($('vdv').checked){const q=k.slice(-1500),o=M.diverg(q).filter(o=>q.length-1-o.c<=10),z=Math.max(...o.map(e=>e.c)),v=o.find(e=>e.c===z),h=v?q.length-1-z:0,d=document.createElement('div');d.className=v?(v.d>0?'p':'n'):'';
+    [['span','Divergência RSI'],['b',!v?'Nenhuma':v.d>0?'▲ De alta':'▼ De baixa'],['span',!v?'nos últimos 10 candles':h?`confirmada há ${h} candle${h>1?'s':''}`:'confirmada neste candle']].forEach(([t,x])=>{const e=document.createElement(t);e.textContent=x;d.append(e)});box.append(d)}
+  box.classList.toggle('q',box.children.length===4);box.classList.toggle('c',box.children.length===5);box.classList.toggle('h',box.children.length===6);
+  const L=R>0?'alta':'baixa',sim=av.filter(o=>R&&o.d===R).map(o=>o.n),nao=av.filter(o=>o.d!==R).map(o=>o.n);
+  res.textContent=!R?'Sem aviso agora.':sim.length===3?`Os três avisos são de ${L}. Ordem: ${sim.join(', depois ')}.`:sim.length===2?`Dois avisos de ${L}: ${sim.join(', depois ')}. ${nao[0]==='EMAs'?'Faltam as EMAs':'Falta o '+nao[0]}.`:`Só um aviso de ${L}: ${sim[0]}. Faltam ${nao.join(' e ')}.`;
+}
+function chance(box,k,tf,treino){
+  const add=(t,tx,c)=>{const e=document.createElement(t);if(c)e.className=c;e.textContent=tx;box.append(e);return e};box.replaceChildren();add('h3','Próximo candle de 15 minutos');
+  if(tf!=='15m'){add('p',treino?'A estimativa só existe em treinos de 15 minutos.':'Escolha 15 minutos no topo para ver a estimativa. Ela só foi medida nesse tempo gráfico.','m');return}
+  const p=M.proximo(k);if(p==null){add('p','Ainda não há candles suficientes.','m');return}
+  const a=p*100,f=Math.max(a,100-a);const l=add('b',`Baixa ${nf(100-a,1)}%  ·  Alta ${nf(a,1)}%`);l.style.fontSize='22px';
+  const b=add('div','','bar');[100-a,a].forEach(v=>{const i=document.createElement('i');i.style.width=v+'%';b.append(i)});
+  add('p',f<54?'Sem sinal: perto de cara ou coroa.':`Leve vantagem para ${a>50?'alta':'baixa'}. Sozinha, não cobre as taxas.`);
+  if(treino){const o=M.proximo(k.slice(0,-1)),u=k.at(-1);if(o!=null)add('p',`Estimativa anterior: ${nf(Math.max(o,1-o)*100,1)}% de ${o>.5?'alta':'baixa'}. O candle fechou em ${u.c>u.o?'alta':u.c<u.o?'baixa':'empate'}: ${u.c===u.o?'sem resultado':(u.c>u.o)===(o>.5)?'acertou':'errou'}.`)}
+  add('p',`Usa EMA 12/50, RSI e MACD. Em 2026, acertou 52,1% de todos os candles e 55,3% quando a chance era de 54% ou mais.`+(treino?' O modelo foi ajustado com 2024 e 2025: para um treino justo, comece em 2026.':' Vale para o candle seguinte ao último já fechado na página.'),'m');
+}
+function linhas(svg,rd,r,k,tf){
+  const W=svg.clientWidth,H=svg.clientHeight;if(!W)return;svg.replaceChildren();
+  const a=r.curva.map(p=>p.v),i0=k.findIndex(x=>x.t===r.curva[0].t),b=r.curva.map((_,i)=>1e4*k[i0+i].c/r.base),R=92,B=24,mx=(m,v)=>Math.max(m,v),mn=(m,v)=>Math.min(m,v),hi=b.reduce(mx,a.reduce(mx,0))*1.04,lo=b.reduce(mn,a.reduce(mn,1/0))*.94;
+  const x=i=>i/(a.length-1)*(W-R),y=v=>6+(hi-v)/(hi-lo)*(H-B-6),step=Math.max(1,Math.floor(a.length/W));
+  const ys=[];const raw=(hi-lo)/4,p=10**Math.floor(Math.log10(raw)),st=[1,2,5,10].map(m=>m*p).find(m=>m>=raw);
+  for(let v=Math.ceil(lo/st)*st;v<hi;v+=st){el('line',{x1:0,x2:W-R,y1:y(v),y2:y(v),stroke:'var(--line)'},svg);ys.push([v])}
+  [[b,'var(--mut)'],[a,'var(--blue)']].forEach(([v,co])=>{let d='';for(let i=0;i<v.length;i+=step)d+=(i?'L':'M')+x(i)+' '+y(v[i]);d+='L'+x(v.length-1)+' '+y(v.at(-1));el('path',{d,fill:'none',stroke:co,'stroke-width':2},svg)});
+  ys.forEach(([v])=>el('text',{x:2,y:y(v)-4,style:'paint-order:stroke;stroke:var(--bg);stroke-width:5px'},svg,nf(v)));let ya=y(a.at(-1)),yb=y(b.at(-1));if(Math.abs(ya-yb)<17){const m=(ya+yb)/2,s=ya<=yb?-9:9;ya=m+s;yb=m-s}
+  el('text',{x:W-R+6,y:ya+4,style:'fill:var(--ink);font-weight:700'},svg,'Estratégia');el('text',{x:W-R+6,y:yb+4},svg,'Só segurar');
+  const nt=Math.max(2,Math.floor((W-R)/140));for(let j=0;j<nt;j++){const i=Math.floor((j+.5)*a.length/nt);el('text',{x:x(i),y:H-5,'text-anchor':'middle'},svg,dt(r.curva[i].t))}
+  const cur=el('line',{y1:0,y2:H-B,stroke:'var(--mut)',visibility:'hidden'},svg),show=i=>{rd.textContent=`${dt(r.curva[i].t,tf)}  Estratégia (azul) ${us(a[i])}  |  Só segurar (cinza) ${us(b[i])}`};show(a.length-1);
+  svg.onpointermove=e=>{const i=Math.max(0,Math.min(a.length-1,Math.round((e.clientX-svg.getBoundingClientRect().left)/(W-R)*(a.length-1))));cur.setAttribute('x1',x(i));cur.setAttribute('x2',x(i));cur.setAttribute('visibility','visible');show(i)};
+  svg.onpointerleave=()=>{cur.setAttribute('visibility','hidden');show(a.length-1)};
+}
+
+/* Mercado */
+let mtf='1d',mk=null;
+$('tfs').append(...[['1d','Diário'],['4h','4 horas'],['1h','1 hora'],['15m','15 minutos'],['5m','5 minutos']].map(([v,n])=>{const b=document.createElement('button');b.textContent=n;b.dataset.v=v;b.onclick=()=>{mtf=v;lvErro='';mercado();liga()};return b}));
+// Candles do gráfico: histórico mais o trecho recente, igual para todos os tempos
+let em=0;const PASSO={'1d':86400,'4h':14400,'1h':3600,'15m':900,'5m':300},V={};
+const vivo=tf=>load(tf);
+// Ao vivo: enquanto a página está aberta, pede os candles novos direto à Binance a cada 10 segundos.
+// Na primeira vez, completa tudo o que falta desde o fim do histórico
+const LV={},API='https://data-api.binance.vision/api/v3/klines?symbol=BTCUSDT',CADA=1e4,voo={};
+let lvErro='',rel=0;
+const busca=tf=>voo[tf]??=(async()=>{
+  const base=await load(tf),s=PASSO[tf],m=new Map((LV[tf]?.k||[]).map(b=>[b.t,b]));let ini=LV[tf]?.k.at(-1).t??base.at(-1).t+s;
+  for(;;){
+    const r=await fetch(`${API}&interval=${tf}&startTime=${ini*1e3}&limit=1000`,{cache:'no-store',signal:AbortSignal.timeout(12e3)});if(!r.ok)throw{code:r.status};
+    const p=await r.json();for(const c of p){const b={t:c[0]/1e3,o:+c[1],h:+c[2],l:+c[3],c:+c[4],v:+c[5]};if(Object.values(b).every(Number.isFinite)&&b.l>0)m.set(b.t,b)}
+    if(p.length<1000)break;ini=p.at(-1)[0]/1e3+s}
+  const k=[...m.values()].sort((a,b)=>a.t-b.t);if(!k.length)throw{code:'vazio'};
+  LV[tf]={k,em:Math.max(Math.floor(Date.now()/1e3),k.at(-1).t+1)}})().finally(()=>{delete voo[tf]});
+async function liga(){
+  clearTimeout(rel);const tf=mtf;let espera=CADA;avisoVivo();
+  try{await busca(tf);lvErro='';if(tf===mtf)await mercado(true)}catch(e){if(tf===mtf){lvErro=e?.code===429||e?.code===418?'limite':'erro';avisoVivo()}espera=lvErro==='limite'?12e4:3e4}
+  if(tf===mtf&&!document.hidden){clearTimeout(rel);rel=setTimeout(liga,espera)}}
+document.addEventListener('visibilitychange',()=>{if(document.hidden)clearTimeout(rel);else liga()});
+function avisoVivo(){
+  $('lv').hidden=false;const x=LV[mtf],s=x?Date.now()/1e3-x.em:0;
+  $('lvt').textContent=lvErro?(lvErro==='limite'?'A Binance pediu uma pausa. Tento de novo em 2 minutos.':'A Binance não respondeu. Tento de novo em 30 segundos.')+(x?' Mostrando o último preço recebido.':''):!x?'Buscando o preço ao vivo…':s>90?'Parado há '+Math.round(s/60)+' minutos. Clique em “Atualizar agora”.':'● Ao vivo: atualiza a cada 10 segundos com a página aberta.'}
+$('lvb').onclick=async()=>{const b=$('lvb');b.disabled=true;await liga();b.disabled=false};
+setInterval(avisoVivo,5e3);
+async function mercado(quieto){
+  const tf=mtf;if(mk&&quieto!==true)$('fresh').textContent='Carregando os candles…';for(const b of $('tfs').children)b.setAttribute('aria-pressed',b.dataset.v===tf);
+  let k;try{k=await vivo(tf)}catch{$('fresh').textContent='Não consegui carregar o histórico. Recarregue a página.';return}
+  if(tf!==mtf)return;const L=LV[tf],vv=L&&L.em>em;
+  if(vv)k=M.aoVivo(k,L.k,[],PASSO[tf],L.em,1).k;
+  const hora=vv?L.em:em;mk=k;const l=M.leitura(k),y=k.at(-2).c;
+  const ab=k.at(-1).a,hr=z=>new Date(hora*1e3).toLocaleString('pt-BR',{timeZone:z,day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit',second:'2-digit'});
+  avisoVivo();$('fresh').textContent=vv?`${us(l.px)} às ${hr('America/Sao_Paulo')} de São Paulo (${hr('UTC')} UTC).${ab?' O último candle ainda está aberto e pode mudar.':''}`:em>=k.at(-1).t+(ab?0:PASSO[tf])&&em-k.at(-1).t<2*PASSO[tf]?`Todos os tempos atualizados em ${hr('America/Sao_Paulo')} de São Paulo (${hr('UTC')} UTC).${ab?' O último candle ainda está aberto e pode mudar.':''} Não anda sozinho.`:`Dados até o candle de ${dt(l.t,tf)} (UTC), já fechado. Não é cotação ao vivo.`;
+  candles($('g1'),$('rd1'),k,+$('faixa').value,tf);
+  tend($('l1'),$('r1'),k);chance($('p1'),ab?k.slice(0,-1):k,tf,false);
+  key('k1',[[ab?'Preço na atualização':'Último fechamento',us(l.px),pc((l.px/y-1)*100)+' no candle','slab'],['Tendência',l.tend[0].toUpperCase()+l.tend.slice(1),'preço, EMA 12 e EMA 50'],['RSI de 14',nf(l.rsi),l.rsi<30?'sobrevendido':l.rsi>70?'sobrecomprado':'zona neutra'],['Oscilação média (ATR)',us(l.atr),nf(l.atr/l.px*100,1)+'% por candle'],['Suporte / resistência',nf(l.sup)+' / '+nf(l.res),'últimos 20 candles']]);
+  cells($('cen'),[['Compra','fechar acima de '+nf(l.res),nf(l.compra.entrada),nf(l.compra.stop),nf(l.compra.alvo)],['Venda','fechar abaixo de '+nf(l.sup),nf(l.venda.entrada),nf(l.venda.stop),nf(l.venda.alvo)]]);
+}
+$('faixa').onchange=()=>mercado();
+for(const[q,t,m]of[['vvo','tvo','volume'],['vtd','ttd','td9'],['vdv','tdv','diverg'],['ven','ten','engolfo'],['vsr','tsr','niveis']]){if(mem.get(m)===false)$(q).checked=false;$(t).hidden=!$(q).checked;$(q).onchange=()=>{mem.set(m,$(q).checked);document.body.classList.toggle('vol',$('vvo').checked);$(t).hidden=!$(q).checked;mercado();if(st&&rk)treino()}}
+document.body.classList.toggle('vol',$('vvo').checked);
+if(mem.get('squeeze')===false)$('vsq').checked=false;$('tsq').hidden=!$('vsq').checked;$('vsq').onchange=()=>{mem.set('squeeze',$('vsq').checked);$('tsq').hidden=!$('vsq').checked;mercado();if(st&&rk)treino()};
+// "Tudo" liga ou desliga as marcas de uma vez; fica com um traço quando só parte está ligada
+{const L=['vvo','vsq','vtd','vdv','ven','vsr'].map($),T=$('vtu'),ver=()=>{const n=L.filter(e=>e.checked).length;T.checked=n===L.length;T.indeterminate=n>0&&n<L.length};
+  T.onchange=()=>{const v=T.checked;for(const e of L)if(e.checked!==v){e.checked=v;e.onchange()}ver()};for(const e of L)e.addEventListener('change',ver);ver()}
+
+const CH=['tipo','tf','lado','rapida','lenta','rsiN','rsiBaixo','rsiAlto','entradaN','saidaN','stop','alvo','risco','custo'];
+const campos=()=>{for(const l of document.querySelectorAll('[data-t]'))l.hidden=l.dataset.t!==$('tipo').value};
+const poe=c=>{CH.forEach(k=>$(k).value=c[k]);$('filtro').checked=c.filtro;campos()},le=()=>{const o={filtro:$('filtro').checked};CH.forEach(k=>o[k]=$(k).value);return M.normaliza(o)};
+const guarda=()=>mem.set('campos',{c:le(),d0:$('d0').value,d1:mk&&$('d1').value===iso(mk.at(-1).t)?'':$('d1').value});
+/* Teste */
+let ult=null;
+async function testar(){
+  const c=le();poe(c);$('sTes').textContent='Calculando…';let k;try{k=await load(c.tf)}catch{$('sTes').textContent='Não consegui carregar o histórico.';return}
+  let a=k.findIndex(x=>x.t>=sec($('d0').value)),b=k.length-1;const f=sec($('d1').value)+86399;while(b>0&&k[b].t>f)b--;
+  if(a<0||b-a<30||isNaN(a)){$('sTes').textContent='Escolha um período com pelo menos 30 candles.';return}
+  const r=M.testa(k,c,a,b),m=a+Math.floor((b-a)*.7),r1=M.testa(k,c,a,m),r2=M.testa(k,c,m,b);ult=[r,k,c.tf];$('sTes').textContent=`Período testado: ${dt(k[a].t)} a ${dt(k[b].t)}.`+({'1h':' Os candles de 1 hora começam em 01/01/24.','15m':' Os candles de 15 minutos começam em 01/01/24.','5m':' Os candles de 5 minutos começam em 01/01/26.'}[c.tf]||'');$('res').hidden=false;
+  key('k2',[['Resultado da estratégia',pc(r.ret),'só segurar BTC: '+pc(r.hold),'slab'],['Maior queda do saldo','−'+nf(r.dd,1)+'%','só segurar: −'+nf(r.holdDD,1)+'%'],['Operações',nf(r.n),r.n?nf(r.acerto)+'% com lucro':'nenhum sinal'],['Fator de lucro',nf(r.fator,2),'ganhos ÷ perdas'],['Tempo comprado ou vendido',nf(r.tempo)+'%','dos candles']]);
+  $('ver').textContent=`Prova de consistência: nos primeiros 70% do período deu ${pc(r1.ret)} (${r1.n} operações) e nos 30% finais deu ${pc(r2.ret)} (${r2.n} operações). `+(r.n<30?'Com menos de 30 operações, a sorte pesa muito: não dá para concluir que funciona.':r1.ret>0&&r2.ret>0?'Ganhou nas duas partes, o que é um bom sinal, mas não garante o futuro.':'Não ganhou nas duas partes, então não mostra vantagem consistente.');
+  cells($('ops').tBodies[0],opRows(r.ops,c.tf));linhas($('g2'),$('rd2'),r,k,c.tf)}
+$('fe').onsubmit=e=>{e.preventDefault();testar()};$('fe').oninput=guarda;$('tipo').onchange=campos;
+
+/* Treino */
+const CUSTO=.15;let st=null,ref=null,fila=Promise.resolve(),rk=null,ocup=false;
+const salva=()=>{if(!ref){$('sSal').textContent='Esta carteira não está sendo salva nesta visualização.';return}const c=JSON.parse(JSON.stringify(st));fila=fila.then(()=>ref.set(c)).then(()=>{$('sSal').textContent='Carteira salva.'}).catch(()=>{$('sSal').textContent='Não consegui salvar a última mudança.'})};
+async function treino(){
+  if(!st){$('tr').hidden=true;return}$('tr').hidden=false;rk=await load(st.tf);let i=rk.findIndex(x=>x.t===st.t);if(i<0)i=rk.length-1;const v=rk.slice(0,i+1),px=v.at(-1).c,p=st.pos,val=M.valor(st.cash,p,px);
+  key('k3',[['Patrimônio fictício',us(val),pc((val/st.ini-1)*100,2)+' no treino','slab'],['Data do treino',dt(st.t,st.tf),'BTC a '+nf(px)],['Posição',p?(p.dir>0?'Comprado':'Vendido'):'Nenhuma',p?us(p.qty*p.px)+' a '+nf(p.px):''],['Lucro aberto',p?(val-st.cash<0?'−':'+')+nf(Math.abs(val-st.cash)):'–',p?'US$':''],['Operações',nf(st.ops.length),st.ops.length?nf(st.ops.filter(o=>o.lucro>0).length/st.ops.length*100)+'% com lucro':'']]);
+  candles($('g3'),$('rd3'),v,90,st.tf,p?[{n:'Entrada',v:p.px},...(p.stop?[{n:'Stop',v:p.stop}]:[]),...(p.alvo?[{n:'Alvo',v:p.alvo}]:[])]:[]);
+  tend($('l3'),$('r3'),v);chance($('p3'),v,st.tf,true);
+  cells($('ops3').tBodies[0],opRows(st.ops,st.tf));const end=i>=rk.length-1;$('b1').disabled=$('b5').disabled=end;$('bFe').disabled=!p;$('bC').disabled=$('bV').disabled=!!p||st.cash<=0;
+  if(end)$('msg').textContent='Você chegou ao último candle disponível. O treino continua quando os dados forem atualizados.'}
+const enc=(px,t,por)=>{const r=M.fecha(st.cash,st.pos,px,CUSTO,t,por);st.cash=r.cash;st.ops.push(r.op);st.pos=null;return r.op};
+const conta=o=>`Posição encerrada (${o.por}) a ${nf(o.px1)}: ${o.lucro<0?'prejuízo':'lucro'} de ${us(Math.abs(o.lucro))}.`;
+async function anda(n){if(ocup||!st)return;ocup=true;try{const k=await load(st.tf);let i=k.findIndex(x=>x.t===st.t);$('msg').textContent='';while(n--&&i<k.length-1){const b=k[++i];st.t=b.t;if(st.pos){const x=M.saida(st.pos,b);if(x){$('msg').textContent=conta(enc(x.px,b.t,x.por));break}}}salva();await treino()}finally{ocup=false}}
+$('b1').onclick=()=>anda(1);$('b5').onclick=()=>anda(5);
+const px=()=>rk.find(x=>x.t===st.t).c;
+$('bFe').onclick=()=>{if(st?.pos&&!ocup){$('msg').textContent=conta(enc(px(),st.t,'manual'));salva();treino()}};
+const ordem=d=>{if(!st||st.pos||ocup)return;const s=+$('os').value,a=+$('oa').value,r=+$('or').value;if(!(s>=.1&&s<=50)||!(a>=0&&a<=500)||!(r>=.1&&r<=100)||(d<0&&a>=100)){$('msg').textContent='Confira stop, alvo e risco. Na venda, o alvo precisa ser menor que 100%.';return}
+  const q=px(),x=M.abre(st.cash,d,q,q*(1-d*s/100),a?q*(1+d*a/100):null,r,CUSTO,st.t);st.cash=x.cash;st.pos=x.pos;$('msg').textContent=`Ordem fictícia aberta a ${nf(q)}, com custo de ${nf(CUSTO,2)}%. Avance o candle para ver o que acontece.`;salva();treino()};
+$('bC').onclick=()=>ordem(1);$('bV').onclick=()=>ordem(-1);
+async function novo(){const tf=$('rtf').value;$('sSal').textContent='Carregando os candles…';const s=+$('rs').value;$('conf').hidden=true;const k=await load(tf),i=k.findIndex(x=>x.t>=sec($('rd').value));if(i<200||!(s>=100)){$('sSal').textContent=`Escolha uma data entre ${dt(k[200].t)} e ${dt(k.at(-1).t)} e saldo de pelo menos US$ 100.`;return}st={tf,t:k[i].t,ini:s,cash:s,pos:null,ops:[]};$('msg').textContent='';salva();treino()}
+$('bNov').onclick=()=>{if(st&&(st.pos||st.ops.length))$('conf').hidden=false;else novo()};$('cSim').onclick=novo;$('cNao').onclick=()=>$('conf').hidden=true;
+async function abreCarteira(){
+  $('bNov').disabled=true;const lim=new Promise(r=>setTimeout(r,12000,'t'));
+  try{const s=mem.get('carteira');localStorage.setItem('simbtc.teste','1');localStorage.removeItem('simbtc.teste');ref={set:async c=>localStorage.setItem('simbtc.carteira',JSON.stringify(c))};if(s)st=s}catch{}
+  $('bNov').disabled=false;$('sSal').textContent=!ref?'Não consegui abrir a carteira salva. Você pode treinar, mas este treino não será guardado.':st?'Carteira salva neste navegador.':'Nenhum treino ainda. Escolha a data e comece.';if(st)treino()}
+
+/* Início */
+const ini=async()=>{const s=mem.get('campos');if(s?.c?.rapida===20&&s.c.lenta===50)s.c.rapida=12;poe(M.normaliza(s?.c));$('d0').value=s?.d0||'2021-01-01';await mercado();liga();
+  if(mk){$('d1').value=(s?.d1!=='2026-12-21'&&s?.d1)||iso(mk.at(-1).t);$('rd').value=iso(mk.at(-90).t);testar()}abreCarteira()};
+let lw=0;const ro=new ResizeObserver(()=>{if(innerWidth===lw)return;lw=innerWidth;if(mk)candles($('g1'),$('rd1'),mk,+$('faixa').value,mtf);if(ult)linhas($('g2'),$('rd2'),...ult);if(st&&rk)treino()});ro.observe(document.querySelector('main'));
+ini();
+}</script></body></html>
