@@ -128,6 +128,16 @@
     if (o.length && k.at(-1).t + p < o.at(-1).t + s) o.pop();
     return o;
   }
+  // Candles de 1 semana, de segunda a domingo (UTC), a partir dos diários. A primeira semana incompleta sai
+  function semana(k) {
+    const S = 604800, o = [];
+    for (const b of k) {
+      const t = b.t - (b.t - 345600) % S, x = o.at(-1);
+      if (x && x.t === t) { x.h = Math.max(x.h, b.h); x.l = Math.min(x.l, b.l); x.c = b.c; x.v += b.v; }
+      else if (x || t === b.t) o.push({ t, o: b.o, h: b.h, l: b.l, c: b.c, v: b.v });
+    }
+    return o;
+  }
   // Completa o histórico k (candles de s segundos) com os de 5 minutos mais novos, até o instante em.
   // O último candle leva a = 1 quando ainda está aberto
   function emenda(k, m5, s, em) {
@@ -266,6 +276,6 @@
   }
   const csv = txt => txt.trim().split('\n').slice(1).map(l => { const [t, o, h, w, c, v] = l.split(',').map(Number); return { t, o, h, l: w, c, v }; });
 
-  const M = { ema, rsi, atr, sma, squeeze, td, diverg, engolfo, junta, emenda, aoVivo, niveis, cruza, slots, macd, proximo, normaliza, sinais, saida, abre, fecha, valor, testa, leitura, csv, DEF, LIM };
+  const M = { ema, rsi, atr, sma, squeeze, td, diverg, engolfo, junta, semana, emenda, aoVivo, niveis, cruza, slots, macd, proximo, normaliza, sinais, saida, abre, fecha, valor, testa, leitura, csv, DEF, LIM };
   if (typeof module !== 'undefined') module.exports = M; else root.Motor = M;
 })(this);
