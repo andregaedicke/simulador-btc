@@ -268,8 +268,16 @@
   }
   // Chance de o próximo candle de 15 min fechar em alta. Regressão logística ajustada em 2024 e 2025;
   // em 2026, que ficou fora do ajuste, acertou 52,1% de 34.003 candles e 55,3% quando a chance foi de 54% ou mais.
-  const PESOS = [-0.020351, -0.032395, -0.230634, 0.04632, -0.113149, 0.193392, 0.008609];
-  function proximo(tudo) {
+  // Um ajuste por tempo. ac = % de acerto em candles que o ajuste não viu; diário e semana não mostraram vantagem
+  const PROX = {
+    '5m': { ac: 51.7, w: [-0.034832, -0.040416, -0.063832, 0.014809, -0.048953, 0.055518, -0.005514] },
+    '15m': { ac: 52.1, w: [-0.020351, -0.032395, -0.230634, 0.04632, -0.113149, 0.193392, 0.008609] },
+    '1h': { ac: 52, w: [0.050405, -0.070856, -0.138261, 0.088587, -0.064198, -0.021964, 0.034399] },
+    '4h': { ac: 52.1, w: [0.062097, -0.097721, -0.11776, 0.120019, -0.112182, 0.031063, 0.068378] },
+    '1d': { ac: 50.9 }, '1s': { ac: 47.6 }
+  };
+  function proximo(tudo, tf = '15m') {
+    const PESOS = PROX[tf].w; if (!PESOS) return .5;
     const k = tudo.slice(-1500), i = k.length - 1; if (i < 200) return null;
     const c = k.map(x => x.c), a = atr(k, 14)[i], e12 = ema(c, 12)[i], e50 = ema(c, 50)[i], q = macd(c);
     if (!a) return null;
@@ -285,6 +293,6 @@
   }
   const csv = txt => txt.trim().split('\n').slice(1).map(l => { const [t, o, h, w, c, v] = l.split(',').map(Number); return { t, o, h, l: w, c, v }; });
 
-  const M = { ema, rsi, atr, sma, squeeze, td, diverg, engolfo, junta, semana, aberto, emenda, aoVivo, niveis, cruza, slots, macd, proximo, normaliza, sinais, saida, abre, fecha, valor, testa, leitura, csv, DEF, LIM };
+  const M = { ema, rsi, atr, sma, squeeze, td, diverg, engolfo, junta, semana, aberto, emenda, aoVivo, niveis, cruza, slots, macd, proximo, PROX, normaliza, sinais, saida, abre, fecha, valor, testa, leitura, csv, DEF, LIM };
   if (typeof module !== 'undefined') module.exports = M; else root.Motor = M;
 })(this);
