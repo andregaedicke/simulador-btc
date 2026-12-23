@@ -138,6 +138,15 @@
     }
     return o;
   }
+  // Chance de o candle aberto (o último de k) fechar acima da abertura. falta = parte do tempo que resta, de 0 a 1.
+  // Só usa a distância até a abertura, o tempo que falta e a oscilação dos últimos N candles fechados
+  function aberto(k, falta, N = 50) {
+    const u = k.at(-1), n = k.length; if (n < N + 2 || !(falta > 0)) return null;
+    let q = 0; for (let i = n - 1 - N; i < n - 1; i++) q += Math.log(k[i].c / k[i - 1].c) ** 2;
+    const z = Math.log(u.c / u.o) / (Math.sqrt(q / N * Math.min(1, falta)) || 1e-9), t = 1 / (1 + .2316419 * Math.abs(z));
+    const r = .3989423 * Math.exp(-z * z / 2) * t * (.3193815 + t * (-.3565638 + t * (1.781478 + t * (-1.821256 + t * 1.330274))));
+    return z > 0 ? 1 - r : r;
+  }
   // Completa o histórico k (candles de s segundos) com os de 5 minutos mais novos, até o instante em.
   // O último candle leva a = 1 quando ainda está aberto
   function emenda(k, m5, s, em) {
@@ -276,6 +285,6 @@
   }
   const csv = txt => txt.trim().split('\n').slice(1).map(l => { const [t, o, h, w, c, v] = l.split(',').map(Number); return { t, o, h, l: w, c, v }; });
 
-  const M = { ema, rsi, atr, sma, squeeze, td, diverg, engolfo, junta, semana, emenda, aoVivo, niveis, cruza, slots, macd, proximo, normaliza, sinais, saida, abre, fecha, valor, testa, leitura, csv, DEF, LIM };
+  const M = { ema, rsi, atr, sma, squeeze, td, diverg, engolfo, junta, semana, aberto, emenda, aoVivo, niveis, cruza, slots, macd, proximo, normaliza, sinais, saida, abre, fecha, valor, testa, leitura, csv, DEF, LIM };
   if (typeof module !== 'undefined') module.exports = M; else root.Motor = M;
 })(this);
