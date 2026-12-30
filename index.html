@@ -156,9 +156,10 @@ const PADQ=70,ALTQ={r:PADQ,m:PADQ};{const a=mem.get('alturaQ');for(const q in AL
 {const a=mem.get('altura');for(const q in ALT)if(Number.isFinite(a?.[q]))ALT[q]=lim(a[q])}
 const caixas=[];
 // Escala do MACD: estica ou encolhe o desenho a partir do zero. Vai de 0,5x a 8x (o controle anda em potências de 2)
-let ESC=mem.get('escala');ESC=Number.isFinite(ESC)?Math.max(-1,Math.min(3,ESC)):0;
-const vezes=()=>nf(2**ESC,1)+'x';
-function escala(v,salvar=true){v=Math.max(-1,Math.min(3,v));ESC=Math.abs(v)<.08?0:Math.round(v*20)/20;for(const b of caixas){b.ez.value=ESC;b.ez.setAttribute('aria-valuetext',vezes());b.draw?.()}if(salvar)mem.set('escala',ESC)}
+// Esticar na vertical: um valor para o RSI e outro para o MACD
+const limE=v=>Number.isFinite(v)?Math.max(-1,Math.min(3,v)):0,ESC={r:limE(mem.get('escalaR')),m:limE(mem.get('escala'))};
+const vezes=q=>nf(2**ESC[q],1)+'x';
+function escala(q,v,salvar=true){v=limE(v);ESC[q]=Math.abs(v)<.08?0:Math.round(v*20)/20;for(const b of caixas){b[q].ez.value=ESC[q];b[q].ez.setAttribute('aria-valuetext',vezes(q));b.draw?.()}if(salvar)mem.set(q==='r'?'escalaR':'escala',ESC[q])}
 // Ordem dos painéis: o botão ⇅ troca RSI e MACD de lugar, no gráfico principal e no treino
 let macdAntes=mem.get('macdAntes')===true;
 function arruma(){for(const b of caixas)for(const q of macdAntes?['m','r']:['r','m'])b.box.append(...b[q].nos)}
@@ -171,17 +172,17 @@ for(const id of['g1i','q0i','q1i','q2i','q3i']){
     const h=document.createElement('div'),t=document.createElement('span'),svg=el('svg',{role:'img','aria-label':'Gráfico do '+nome}),px=document.createElement('div');h.className='ih';px.className='pux';px.title='Arraste para mudar a altura. Dois cliques voltam ao padrão.';
     const bt=(x,l,d)=>{const e=document.createElement('button');e.type='button';e.textContent=x;e.title=e.ariaLabel=l+' o '+nome;e.onclick=()=>altura(q,A[q]+d,true,A);return e};
     const menos=bt('−','Diminuir',A===ALT?-50:-20),mais=bt('+','Aumentar',A===ALT?50:20),tr=document.createElement('button');tr.type='button';tr.className='troca';tr.textContent='⇅';tr.title=tr.ariaLabel='Trocar RSI e MACD de lugar';tr.onclick=()=>{macdAntes=!macdAntes;mem.set("macdAntes",macdAntes);arruma();tr.focus({preventScroll:true})};h.append(t,tr,menos,mais);b[q]={t,svg,menos,mais,nos:[h,svg,px]};
-    if(q==='m'){const w=document.createElement('div'),z=document.createElement('input');w.className='emb';z.type='range';z.className='ez';z.min=-1;z.max=3;z.step=.05;z.value=ESC;z.title='Esticar o MACD: arraste ou use a rodinha do mouse. Dois cliques voltam ao normal.';z.ariaLabel='Esticar o MACD na vertical';
-      let zf=0;z.oninput=()=>{const v=+z.value;cancelAnimationFrame(zf);zf=requestAnimationFrame(()=>escala(v))};z.ondblclick=()=>{cancelAnimationFrame(zf);escala(0)};
-      w.addEventListener('wheel',e=>{if(e.ctrlKey||!e.deltaY||e.clientX<w.getBoundingClientRect().right-90)return;e.preventDefault();const p=Math.sign(e.deltaY)*-.15;escala(Math.abs(ESC)<.01||Math.sign(ESC)===Math.sign(ESC+p)?ESC+p:0)},{passive:false});
-      w.append(svg,z);b.ez=z;b.m.nos=[h,w,px]}
+    {const nq=q==='r'?'RSI':'MACD',w=document.createElement('div'),z=document.createElement('input');w.className='emb';z.type='range';z.className='ez';z.min=-1;z.max=3;z.step=.05;z.value=ESC[q];z.title='Esticar o '+nq+': arraste ou use a rodinha do mouse. Dois cliques voltam ao normal.';z.ariaLabel='Esticar o '+nq+' na vertical';
+      let zf=0;z.oninput=()=>{const v=+z.value;cancelAnimationFrame(zf);zf=requestAnimationFrame(()=>escala(q,v))};z.ondblclick=()=>{cancelAnimationFrame(zf);escala(q,0)};
+      w.addEventListener('wheel',e=>{if(e.ctrlKey||!e.deltaY||e.clientX<w.getBoundingClientRect().right-90)return;e.preventDefault();const p=Math.sign(e.deltaY)*-.15;const E=ESC[q];escala(q,Math.abs(E)<.01||Math.sign(E)===Math.sign(E+p)?E+p:0)},{passive:false});
+      w.append(svg,z);b[q].ez=z;b[q].nos=[h,w,px]}
     let y0=null,h0,raf=0;px.onpointerdown=e=>{y0=e.clientY;h0=A[q];px.setPointerCapture(e.pointerId);px.classList.add('on');e.preventDefault()};
     px.onpointermove=e=>{if(y0==null)return;const v=h0+e.clientY-y0;cancelAnimationFrame(raf);raf=requestAnimationFrame(()=>altura(q,v,false,A))};
     px.onpointerup=px.onpointercancel=e=>{if(y0==null)return;cancelAnimationFrame(raf);if(e.type==='pointerup'&&Math.abs(e.clientY-y0)>2)A[q]=lim(h0+e.clientY-y0);y0=null;px.classList.remove('on');altura(q,A[q],true,A)};
     px.ondblclick=()=>altura(q,A===ALT?PAD:PADQ,true,A);
   }
 }
-arruma();for(const q in ALT){altura(q,ALT[q],false);altura(q,ALTQ[q],false,ALTQ)}escala(ESC,false);
+arruma();for(const q in ALT){altura(q,ALT[q],false);altura(q,ALTQ[q],false,ALTQ)}for(const q in ESC)escala(q,ESC[q],false);
 // Altura do gráfico principal: de 0,5x a 4x (o controle anda em potências de 2). Os candles esticam junto e nada é cortado
 let EST=mem.get('esticar');EST=Number.isFinite(EST)?Math.max(-1,Math.min(2,EST)):0;
 function estica(v,salvar=true){v=Math.max(-1,Math.min(2,v));EST=Math.abs(v)<.04?0:Math.round(v*100)/100;$('g1').style.setProperty('--est',2**EST);$('gz').value=EST;$('gz').setAttribute('aria-valuetext',nf(2**EST,1)+'x');if(salvar){mem.set('esticar',EST);if(mk)candles($('g1'),$('rd1'),mk,+$('faixa').value,mtf)}}
@@ -197,13 +198,13 @@ function indic(box,c,n,s,PW,dv,ab){
   // Barras do MACD como no TradingView: forte quando se afasta do zero, fraca quando volta para ele
   const h0=q.h.at(-n-1),bar=i=>{const a=i?h[i-1]:h0,v=h[i];return v>=0?(a==null||v>=a?1:2):(a!=null&&v>a?3:4)},NB=['','verde forte','verde fraca','vermelha fraca','vermelha forte'];
   b.draw=()=>{
-    const A=b.r.svg,B=b.m.svg,HR=b.alt.r,HM=b.alt.m,yr=v=>8+(100-v)/100*(HR-16),zz=H=>Math.min(9,Math.max(s<5?4:5,H/28)),pm=Math.min(HM*.3,2*zz(HM)+19),ym=v=>HM/2-v/mx*2**ESC*(HM-2*pm)/2;A.replaceChildren();B.replaceChildren();
+    const A0=b.r.svg,B=b.m.svg,HR=b.alt.r,HM=b.alt.m,yr=v=>HR/2+(50-v)/100*(HR-16)*2**ESC.r,zz=H=>Math.min(9,Math.max(s<5?4:5,H/28)),pm=Math.min(HM*.3,2*zz(HM)+19),ym=v=>HM/2-v/mx*2**ESC.m*(HM-2*pm)/2;A0.replaceChildren();B.replaceChildren();
     // O que passar da altura do painel, com a escala ampliada, é cortado na borda
-    const ci='corte'+(indic.n=(indic.n||0)+1);el('rect',{x:0,y:0,width:PW,height:HM},el('clipPath',{id:ci},B));const C=el('g',{'clip-path':`url(#${ci})`},B);
+    const ci='corte'+(indic.n=(indic.n||0)+1);el('rect',{x:0,y:0,width:PW,height:HM},el('clipPath',{id:ci},B));const C=el('g',{'clip-path':`url(#${ci})`},B);el('rect',{x:0,y:0,width:PW,height:HR},el('clipPath',{id:ci+'r'},A0));const A=el('g',{'clip-path':`url(#${ci}r)`},A0);
     const ln=(o,v,y,co)=>{const d=v.map((z,i)=>z==null?'':(i&&v[i-1]!=null?'L':'M')+x(i)+' '+y(z)).join('');if(d)el('path',{class:'ser',d,fill:'none',stroke:co,'stroke-width':2},o)};
     // Fundo: verde fraco de 50 a 70 e forte acima; vermelho fraco de 50 a 30 e forte abaixo
     [[100,70,'--m12',.32],[70,50,'--m12',.11],[50,30,'--m50',.08],[30,0,'--m50',.26]].forEach(([a,b,c,op])=>el('rect',{x:0,y:yr(a),width:PW,height:yr(b)-yr(a),fill:`var(${c})`,opacity:op},A));
-    [70,50,30].forEach(v=>{el('line',{x1:0,x2:PW,y1:yr(v),y2:yr(v),stroke:v===50?'var(--ink)':'var(--mut)','stroke-width':v===50?1.5:1.2,'stroke-dasharray':'7 5'},A);if(HR>=90||v===50)el('text',{x:PW+6,y:yr(v)+4},A,v)});
+    [70,50,30].forEach(v=>{el('line',{x1:0,x2:PW,y1:yr(v),y2:yr(v),stroke:v===50?'var(--ink)':'var(--mut)','stroke-width':v===50?1.5:1.2,'stroke-dasharray':'7 5'},A);if(v===50||(yr(50)-yr(70)>=14&&yr(v)>4&&yr(v)<HR-4))el('text',{x:PW+6,y:yr(v)+4},A0,v)});
     el('line',{x1:0,x2:PW,y1:ym(0),y2:ym(0),stroke:'var(--line)'},B);el('text',{x:PW+6,y:ym(0)+4},B,'0');
     h.forEach((v,i)=>v!=null&&el('rect',{x:x(i)-Math.max(1,s*.3),width:Math.max(1.5,s*.6),y:Math.min(ym(0),ym(v)),height:Math.max(.5,Math.abs(ym(v)-ym(0))),fill:`var(--h${bar(i)})`},C));
     // Sombra: verde acima de 70, vermelha abaixo de 30, mais forte quanto mais longe da linha
@@ -215,9 +216,9 @@ function indic(box,c,n,s,PW,dv,ab){
     for(const[k,c]of[[0,'--rsi'],[1,'--m12'],[-1,'--m50']])if(cor[k])el('path',{class:'ser',d:cor[k],fill:'none',stroke:`var(${c})`,'stroke-width':2.2,'stroke-linecap':'round'},A);ln(C,g,ym,'var(--m50)');ln(C,m,ym,'var(--m12)');
     const sr=segs(dv,'r',x,yr);risca(A,sr);const pr=[],pb=[],gr=[70,50,30].map(v=>[yr(v),yr(v)]),dr=(a,b)=>[...pega(sr,a,b),...faixa(r,s,yr,a,b),...faixa(ra,s,yr,a,b)],dm=(a,b)=>[...faixa(m,s,ym,a,b),...faixa(g,s,ym,a,b)],
       bs=(a,b)=>h.flatMap((v,j)=>v!=null&&x(j)+s*.3>a&&x(j)-s*.3<b?[[Math.min(ym(0),ym(v)),Math.max(ym(0),ym(v))]]:[]);
-    fr.forEach((d,i)=>d&&flag(A,...ponto(r,ra,i,s,yr),d,zz(HR),PW,HR,dr,()=>gr,pr));fm.forEach((d,i)=>{if(!d)return;const o=ponto(m,g,i,s,ym);if(o[1]<4||o[1]>HM-4)return;flag(B,...o,d,zz(HM),PW,HM,dm,bs,pb)});
-    const cu=[[A,HR],[B,HM]].map(([o,H])=>el('line',{y1:0,y2:H,stroke:'var(--mut)'},o));
-    b.mv=i=>{b.r.t.textContent=`RSI 14 ${nf(r[i],1)}  média (amarela) ${nf(ra[i],1)}`+(ra[i]==null||r[i]===ra[i]?'':r[i]>ra[i]?'  acima':'  abaixo')+diz(fr[i]);b.m.t.textContent=`MACD (verde) ${nf(m[i],1)}  sinal (vermelha) ${nf(g[i],1)}`+(h[i]==null?'':`  barra ${NB[bar(i)]}`)+diz(fm[i])+(ESC?`  |  esticado ${vezes()}`:'');for(const l of cu){l.setAttribute('x1',x(i));l.setAttribute('x2',x(i));l.setAttribute('visibility',i===r.length-1?'hidden':'visible')}};
+    fr.forEach((d,i)=>{if(!d)return;const o=ponto(r,ra,i,s,yr);if(o[1]<4||o[1]>HR-4)return;flag(A0,...o,d,zz(HR),PW,HR,dr,()=>gr,pr)});fm.forEach((d,i)=>{if(!d)return;const o=ponto(m,g,i,s,ym);if(o[1]<4||o[1]>HM-4)return;flag(B,...o,d,zz(HM),PW,HM,dm,bs,pb)});
+    const cu=[[A0,HR],[B,HM]].map(([o,H])=>el('line',{y1:0,y2:H,stroke:'var(--mut)'},o));
+    b.mv=i=>{b.r.t.textContent=`RSI 14 ${nf(r[i],1)}  média (amarela) ${nf(ra[i],1)}`+(ra[i]==null||r[i]===ra[i]?'':r[i]>ra[i]?'  acima':'  abaixo')+diz(fr[i])+(ESC.r?`  |  esticado ${vezes('r')}`:'');b.m.t.textContent=`MACD (verde) ${nf(m[i],1)}  sinal (vermelha) ${nf(g[i],1)}`+(h[i]==null?'':`  barra ${NB[bar(i)]}`)+diz(fm[i])+(ESC.m?`  |  esticado ${vezes('m')}`:'');for(const l of cu){l.setAttribute('x1',x(i));l.setAttribute('x2',x(i));l.setAttribute('visibility',i===r.length-1?'hidden':'visible')}};
     b.mv(r.length-1);
   };
   b.draw();return i=>b.mv(i);
