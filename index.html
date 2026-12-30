@@ -62,7 +62,7 @@ details{margin-top:14px}summary{cursor:pointer;font-weight:600;min-height:44px;p
 </div></section>
 
 <section class="q4"><div class="w"><h2>4 gráficos ao mesmo tempo</h2>
-  <p>Escolha o tempo de cada gráfico. Passe o mouse em um para ver o mesmo momento e o mesmo preço nos quatro. Arraste um gráfico para a direita para ver os candles antigos. Todos atualizam junto com a página e seguem o que está marcado em “Mostrar”, no topo.</p>
+  <p>Escolha o tempo de cada gráfico. Passe o mouse em um para ver o mesmo momento e o mesmo preço nos quatro. Arraste um gráfico para a direita para ver os candles antigos ou para a esquerda para abrir um espaço em branco. Todos atualizam junto com a página e seguem o que está marcado em “Mostrar”, no topo.</p>
   <div class="row"><select id="qn" aria-label="Quantidade de candles nos 4 gráficos" style="width:auto"><option value="40">40 candles</option><option value="60" selected>60 candles</option><option value="120">120 candles</option></select><label class="ck"><input type="checkbox" id="qv">RSI e MACD embaixo de cada um</label></div>
   <div class="qg semi" id="qg"></div>
 </div></section>
@@ -106,12 +106,13 @@ let MIRA=null;
 function candles(svg,rd,all,n,tf,lv=[]){
   const AT=all.at(-1).c,ie0=all.length>4000?-1:all.findLastIndex(b=>b.e);let fi=all.length;n=Math.min(n,fi-1-ie0);
   // Movido para trás: mostra os candles até svg.fim; as contas usam só os 1.500 anteriores
-  if(svg.fim!=null){fi=Math.max(Math.min(fi,ie0+1+n+60),all.findLastIndex(b=>b.t<=svg.fim)+1);if(fi>=all.length)svg.fim=null}svg.tot=all;svg.fi=fi;svg.nv=n;all=all.slice(Math.max(0,fi-1500),fi);const ie=all.findLastIndex(b=>b.e);
-  {const v=svg.parentNode.querySelector('.agora');if(v)v.hidden=svg.fim==null}
+  if(svg.fim!=null){fi=Math.max(Math.min(fi,ie0+1+n+60),all.findLastIndex(b=>b.t<=svg.fim)+1);if(fi>=all.length)svg.fim=null}// Espaço em branco à direita: svg.vao lugares vazios depois do último candle; pelo menos 10 candles continuam na tela
+  const N=n,vz=svg.fim==null?Math.max(0,Math.min(svg.vao||0,N-10)):0;n=N-vz;svg.tot=all;svg.fi=fi+vz;svg.nv=N;all=all.slice(Math.max(0,fi-1500),fi);const ie=all.findLastIndex(b=>b.e);
+  {const v=svg.parentNode.querySelector('.agora');if(v)v.hidden=svg.fim==null&&!vz}
   const k=all.slice(-n),W=svg.clientWidth,H=svg.clientHeight;if(!W)return;svg.replaceChildren();
   const vo=$('vvo').checked,VH=vo?Math.round(Math.min(H*.17,90)):0,R=90,B=24+VH,c=all.map(x=>x.c),e12=M.ema(c,12).slice(-n),e50=M.ema(c,50).slice(-n);
   const vs=k.flatMap(x=>[x.h,x.l]).concat(lv.map(l=>l.v));let lo=Math.min(...vs),hi=Math.max(...vs);const pad=(hi-lo)*.05;lo-=pad;hi+=pad;
-  const s=(W-R)/k.length,x=i=>(i+.5)*s,y=v=>8+(hi-v)/(hi-lo)*(H-B-8),bw=Math.max(1.5,Math.min(12,s*.68));
+  const s=(W-R)/N,x=i=>(i+.5)*s,y=v=>8+(hi-v)/(hi-lo)*(H-B-8),bw=Math.max(1.5,Math.min(12,s*.68));
   const raw=(hi-lo)/Math.max(5,H/100),p=10**Math.floor(Math.log10(raw)),st=[1,2,5,10].map(m=>m*p).find(m=>m>=raw);
   // Suportes (verde) e resistências (vermelho) tracejados; o preço vai na régua da direita
   const nv=$('vsr').checked?M.niveis(all.slice(ie+1)):[],vis=nv.filter(q=>q.p>lo&&q.p<hi).map(q=>({...q,y:y(q.p)})),rot=[];
@@ -120,7 +121,7 @@ function candles(svg,rd,all,n,tf,lv=[]){
   rot.forEach(q=>el('text',{x:W-R+6,y:q.y+4,style:`fill:var(--${q.d>0?'up':'dn'});font-weight:700`},svg,nf(q.p)));
   if(svg.id==='g1'){const f=(d,n)=>{const l=nv.filter(q=>q.d===d);return n+': '+(l.length?l.map(q=>`${nf(q.p)} (${q.n} toques)`).join(', '):'nenhum por perto')+'.'};$('tsr').textContent=`Suportes e resistências. ${f(-1,'Resistências, em vermelho')} ${f(1,'Suportes, em verde')} São preços em que o gráfico já virou pelo menos 3 vezes nos últimos 500 candles. São zonas aproximadas e podem ser rompidas.`}
   for(let v=Math.ceil(lo/st)*st;v<hi;v+=st){el('line',{x1:0,x2:W-R,y1:y(v),y2:y(v),stroke:'var(--line)'},svg);if(!lv.some(l=>Math.abs(y(l.v)-y(v))<15)&&!rot.some(q=>Math.abs(q.y-y(v))<15)&&Math.abs(y(AT)-y(v))>15)el('text',{x:W-R+6,y:y(v)+4},svg,nf(v))}
-  const nt=Math.max(2,Math.floor((W-R)/130));for(let j=0;j<nt;j++){const i=Math.floor((j+.5)*k.length/nt);el('text',{x:x(i),y:H-5,'text-anchor':'middle'},svg,dt(k[i].t,tf))}
+  const nt=Math.max(vz?1:2,Math.floor(s*k.length/130));for(let j=0;j<nt;j++){const i=Math.floor((j+.5)*k.length/nt);el('text',{x:x(i),y:H-5,'text-anchor':'middle'},svg,dt(k[i].t,tf))}
   // Volume fora do normal: pelo menos 3 vezes a média dos 20 candles anteriores e o maior dos últimos 50
   const va=k.map((b,i)=>{const j=all.length-k.length+i;if(j<50)return 0;let m=0,g=0;for(let q=j-50;q<j;q++){g=Math.max(g,all[q].v);if(q>=j-20)m+=all[q].v/20}return m&&b.v>g&&b.v>=3*m?b.v/m:0});
   // Volume: faixa própria embaixo do preço, cinza no normal e azul nos maiores
@@ -153,12 +154,12 @@ function candles(svg,rd,all,n,tf,lv=[]){
   const pt=el('circle',{class:'mira',r:4.5,fill:'var(--volg)',stroke:'var(--bg)','stroke-width':1.5,visibility:'hidden','pointer-events':'none'},svg),pas=tf==='1s'?604800:PASSO[tf],
     hz=el('g',{class:'hz',visibility:'hidden','pointer-events':'none'},svg),hl=el('line',{x1:0,x2:W-R,stroke:'var(--ink)','stroke-width':1,'stroke-dasharray':'4 3'},hz),hr=el('rect',{x:W-R+1,width:59,height:22,rx:2,fill:'var(--ink)'},hz),ht=el('text',{x:W-R+6,style:'fill:var(--bg);font-weight:700'},hz,'');
   // Linha no candle i e ponto no fechamento dele (o ponto só nos 4 gráficos); linha horizontal no preço p, com etiqueta à direita, se ele couber neste gráfico
-  const marca=(i,p)=>{const v=p!=null&&p>=lo&&p<=hi;hz.setAttribute('visibility',v?'visible':'hidden');if(v){const Y=y(p);hl.setAttribute('y1',Y);hl.setAttribute('y2',Y);hr.setAttribute('y',Y-11);ht.setAttribute('y',Y+5);ht.textContent=nf(p)}cur.setAttribute('x1',x(i));cur.setAttribute('x2',x(i));cur.setAttribute('visibility','visible');if(svg.id!=='g1'){pt.setAttribute('cx',x(i));pt.setAttribute('cy',y(k[i].c));pt.setAttribute('visibility','visible')}show(i)};
+  const marca=(i,p,X=x(i))=>{const v=p!=null&&p>=lo&&p<=hi;hz.setAttribute('visibility',v?'visible':'hidden');if(v){const Y=y(p);hl.setAttribute('y1',Y);hl.setAttribute('y2',Y);hr.setAttribute('y',Y-11);ht.setAttribute('y',Y+5);ht.textContent=nf(p)}cur.setAttribute('x1',X);cur.setAttribute('x2',X);cur.setAttribute('visibility','visible');if(X>x(i)+s/2)pt.setAttribute('visibility','hidden');else if(svg.id!=='g1'){pt.setAttribute('cx',x(i));pt.setAttribute('cy',y(k[i].c));pt.setAttribute('visibility','visible')}show(i)};
   svg.limpa=()=>{hz.setAttribute('visibility','hidden');cur.setAttribute('visibility','hidden');pt.setAttribute('visibility','hidden');show(k.length-1)};
   // Mesmo momento vindo de outro gráfico: o candle que contém aquele horário
-  svg.passo=s;svg.aponta=({t,p})=>{if(t<k[0].t||(svg.fim!=null&&t>=k.at(-1).t+pas)){svg.limpa();return}marca(k.findLastIndex(b=>b.t<=t),p)};
-  svg.onpointermove=e=>{svg.px=e.clientX;svg.py=e.clientY;const q=svg.getBoundingClientRect(),Y=e.clientY-q.top,f=Math.max(0,Math.min(k.length-.001,(e.clientX-q.left)/s)),i=Math.floor(f),p=Y>=0&&Y<=H-B?hi-(Y-8)/(H-B-8)*(hi-lo):null;marca(i,p);
-    if(svg.id!=='g1'){MIRA={t:k[i].t+(f-i)*pas,p,id:svg.id};for(const o of document.querySelectorAll('#qg .ch'))if(o!==svg)o.aponta?.(MIRA)}};
+  svg.passo=s;svg.aponta=({t,p,vago})=>{if(vago){const F=k.length-1+(t-k.at(-1).t)/pas;if(F>=k.length){if(F<N)marca(k.length-1,p,F*s);else svg.limpa();return}}if(t<k[0].t||(svg.fim!=null&&t>=k.at(-1).t+pas)){svg.limpa();return}marca(k.findLastIndex(b=>b.t<=t),p)};
+  svg.onpointermove=e=>{svg.px=e.clientX;svg.py=e.clientY;const q=svg.getBoundingClientRect(),Y=e.clientY-q.top,f=Math.max(0,Math.min(N-.001,(e.clientX-q.left)/s)),i=Math.min(k.length-1,Math.floor(f)),vago=f>=k.length,p=Y>=0&&Y<=H-B?hi-(Y-8)/(H-B-8)*(hi-lo):null;marca(i,p,vago?f*s:undefined);
+    if(svg.id!=='g1'){MIRA={t:k[i].t+(f-i)*pas,p,vago,id:svg.id};for(const o of document.querySelectorAll('#qg .ch'))if(o!==svg)o.aponta?.(MIRA)}};
   svg.onpointerleave=()=>{svg.px=null;svg.limpa();if(MIRA?.id===svg.id){MIRA=null;for(const o of document.querySelectorAll('#qg .ch'))if(o!==svg)o.limpa?.()}};
   if(svg.px!=null)svg.onpointermove({clientX:svg.px,clientY:svg.py});else if(MIRA&&svg.id!=='g1')svg.aponta(MIRA);
 }
@@ -345,14 +346,14 @@ const nomeCx=d=>{const t=d.firstChild.textContent;return t.includes('aviso: ')?t
 function caixasDe(i){const b=$('qs'+i);b.classList.remove('q','c','h');for(const d of b.children)d.hidden=OFF[i].has(nomeCx(d));b.hidden=![...b.children].some(d=>!d.hidden);
   for(const e of $('qb'+i).children){const n=e.dataset.n,g=GER[n]&&!$(GER[n]).checked;e.disabled=!!g;e.setAttribute('aria-pressed',!g&&!OFF[i].has(n));e.title=g?`${n} está desmarcado em “Mostrar”, no topo`:(OFF[i].has(n)?'Ligar':'Desligar')+' a caixa '+n}}
 for(let i=0;i<4;i++)for(const n of CX){const e=document.createElement('button');e.type='button';e.textContent=n;e.dataset.n=n;e.onclick=()=>{if(!OFF[i].delete(n))OFF[i].add(n);mem.set('quatroCx',OFF.map(o=>[...o]));caixasDe(i)};$('qb'+i).append(e)}
-// Mover para os lados: arrastar com o mouse ou o dedo, ou dois dedos no trackpad. Para a direita, mostra os candles antigos
-function movel(svg,redesenha){let x0=null,f0,ac=0,raf=0;const pai=svg.parentNode,b=document.createElement('button');b.type='button';b.className='agora';b.textContent='Agora »';b.title=b.ariaLabel='Voltar para agora';b.hidden=true;pai.append(b);
-  const pinta=()=>{cancelAnimationFrame(raf);raf=requestAnimationFrame(redesenha)},vai=fi=>{const a=svg.tot;if(!a)return;fi=Math.max(1,Math.min(a.length,fi));svg.fim=fi>=a.length?null:a[fi-1].t;pinta()};
-  b.onclick=()=>{svg.fim=null;pinta()};
+// Mover para os lados: arrastar com o mouse ou o dedo, ou dois dedos no trackpad. Para a direita, mostra os candles antigos; para a esquerda, abre um espaço em branco depois do último candle
+function movel(svg,redesenha){const guarda=v=>{svg.vao=v;mem.set('vao.'+svg.id,v)};{const v=mem.get('vao.'+svg.id);svg.vao=Number.isFinite(v)&&v>0?v:0}let x0=null,f0,ac=0,raf=0;const pai=svg.parentNode,b=document.createElement('button');b.type='button';b.className='agora';b.textContent='Agora »';b.title=b.ariaLabel='Voltar para agora';b.hidden=true;pai.append(b);
+  const pinta=()=>{cancelAnimationFrame(raf);raf=requestAnimationFrame(redesenha)},vai=fi=>{const a=svg.tot;if(!a)return;fi=Math.max(1,Math.min(a.length+Math.max(0,svg.nv-10),fi));svg.fim=fi>=a.length?null:a[fi-1].t;guarda(Math.max(0,fi-a.length));pinta()};
+  b.onclick=()=>{svg.fim=null;guarda(0);pinta()};
   svg.addEventListener('pointerdown',e=>{if(e.button||!svg.tot)return;x0=e.clientX;f0=svg.fi;svg.setPointerCapture(e.pointerId);svg.classList.add('pega')});
   svg.addEventListener('pointermove',e=>{if(x0!=null&&svg.passo){const fi=f0-Math.round((e.clientX-x0)/svg.passo);if(fi!==svg.fi)vai(fi)}});
   for(const t of['pointerup','pointercancel'])svg.addEventListener(t,()=>{x0=null;svg.classList.remove('pega')});
-  svg.addEventListener('wheel',e=>{const d=e.deltaX||(e.shiftKey?e.deltaY:0);if(e.ctrlKey||!svg.passo||Math.abs(d)<=(e.shiftKey?0:Math.abs(e.deltaY)))return;e.preventDefault();e.stopPropagation();ac+=d/svg.passo;const q=Math.trunc(ac);if(q){ac-=q;const a=svg.fim==null?svg.tot.length:svg.tot.findLastIndex(b=>b.t<=svg.fim)+1;vai(a+q)}},{passive:false})}
+  svg.addEventListener('wheel',e=>{const d=e.deltaX||(e.shiftKey?e.deltaY:0);if(e.ctrlKey||!svg.passo||Math.abs(d)<=(e.shiftKey?0:Math.abs(e.deltaY)))return;e.preventDefault();e.stopPropagation();ac+=d/svg.passo;const q=Math.trunc(ac);if(q){ac-=q;const a=svg.fim==null?svg.fi:svg.tot.findLastIndex(b=>b.t<=svg.fim)+1;vai(a+q)}},{passive:false})}
 movel($('g1'),()=>{if(mk)candles($('g1'),$('rd1'),mk,+$('faixa').value,mtf)});for(let i=0;i<4;i++)movel($('q'+i),()=>quadro(i));
 const quadros=tf=>QP.forEach((t,i)=>{if(!tf||t===tf)quadro(i)});
 QP.forEach((t,i)=>{const e=$('qt'+i);e.append(...Object.entries(SEIS).map(([v,n])=>new Option(n,v)));e.value=t;e.onchange=()=>{$('q'+i).fim=null;QP[i]=e.value;mem.set('quatro',QP);quadro(i)}});
