@@ -62,7 +62,7 @@ details{margin-top:14px}summary{cursor:pointer;font-weight:600;min-height:44px;p
 </div></section>
 
 <section class="q4"><div class="w"><h2>4 gráficos ao mesmo tempo</h2>
-  <p>Escolha o tempo de cada gráfico. Passe o mouse em um para ver o mesmo momento nos quatro. Todos atualizam junto com a página e seguem o que está marcado em “Mostrar”, no topo.</p>
+  <p>Escolha o tempo de cada gráfico. Passe o mouse em um para ver o mesmo momento e o mesmo preço nos quatro. Todos atualizam junto com a página e seguem o que está marcado em “Mostrar”, no topo.</p>
   <div class="row"><select id="qn" aria-label="Quantidade de candles nos 4 gráficos" style="width:auto"><option value="40">40 candles</option><option value="60" selected>60 candles</option><option value="120">120 candles</option></select><label class="ck"><input type="checkbox" id="qv">RSI e MACD embaixo de cada um</label></div>
   <div class="qg semi" id="qg"></div>
 </div></section>
@@ -147,16 +147,17 @@ function candles(svg,rd,all,n,tf,lv=[]){
   const L=k.at(-1).c;el('rect',{x:W-R+1,y:y(L)-11,width:59,height:22,fill:'var(--slab)'},svg);el('text',{x:W-R+6,y:y(L)+5,style:'fill:#101418;font-weight:700'},svg,nf(L));
   const cur=el('line',{y1:0,y2:H-24,stroke:'var(--mut)',visibility:'hidden'},svg),mv=indic($(svg.id+'i'),c,n,s,W-R,dv,ab);
   const show=i=>{const b=k[i];rd.textContent=`${dt(b.t,tf)}  Abr ${nf(b.o)}  Máx ${nf(b.h)}  Mín ${nf(b.l)}  Fch ${nf(b.c)}${vo?`  Vol ${nf(b.v,b.v<100?1:0)} BTC${va[i]?` (${nf(va[i],1)}x a média)`:''}`:''}  |  EMA 12 (verde) ${nf(e12[i])}  EMA 50 (vermelha) ${nf(e50[i])}`+(fx[i]?`  |  EMA 12 cruzou para ${fx[i]>0?'cima':'baixo'}`:'')+(eg[i]?`  |  Engolfo de ${eg[i]>0?'alta':'baixa'} muito forte`:'');mv(i)};show(k.length-1);
-  const pt=el('circle',{class:'mira',r:4.5,fill:'var(--volg)',stroke:'var(--bg)','stroke-width':1.5,visibility:'hidden','pointer-events':'none'},svg),pas=tf==='1s'?604800:PASSO[tf];
-  // Linha no candle i e ponto no fechamento dele (o ponto só nos 4 gráficos)
-  const marca=i=>{cur.setAttribute('x1',x(i));cur.setAttribute('x2',x(i));cur.setAttribute('visibility','visible');if(svg.id!=='g1'){pt.setAttribute('cx',x(i));pt.setAttribute('cy',y(k[i].c));pt.setAttribute('visibility','visible')}show(i)};
-  svg.limpa=()=>{cur.setAttribute('visibility','hidden');pt.setAttribute('visibility','hidden');show(k.length-1)};
+  const pt=el('circle',{class:'mira',r:4.5,fill:'var(--volg)',stroke:'var(--bg)','stroke-width':1.5,visibility:'hidden','pointer-events':'none'},svg),pas=tf==='1s'?604800:PASSO[tf],
+    hz=el('g',{class:'hz',visibility:'hidden','pointer-events':'none'},svg),hl=el('line',{x1:0,x2:W-R,stroke:'var(--ink)','stroke-width':1,'stroke-dasharray':'4 3'},hz),hr=el('rect',{x:W-R+1,width:59,height:22,rx:2,fill:'var(--ink)'},hz),ht=el('text',{x:W-R+6,style:'fill:var(--bg);font-weight:700'},hz,'');
+  // Linha no candle i e ponto no fechamento dele (o ponto só nos 4 gráficos); linha horizontal no preço p, com etiqueta à direita, se ele couber neste gráfico
+  const marca=(i,p)=>{const v=p!=null&&p>=lo&&p<=hi;hz.setAttribute('visibility',v?'visible':'hidden');if(v){const Y=y(p);hl.setAttribute('y1',Y);hl.setAttribute('y2',Y);hr.setAttribute('y',Y-11);ht.setAttribute('y',Y+5);ht.textContent=nf(p)}cur.setAttribute('x1',x(i));cur.setAttribute('x2',x(i));cur.setAttribute('visibility','visible');if(svg.id!=='g1'){pt.setAttribute('cx',x(i));pt.setAttribute('cy',y(k[i].c));pt.setAttribute('visibility','visible')}show(i)};
+  svg.limpa=()=>{hz.setAttribute('visibility','hidden');cur.setAttribute('visibility','hidden');pt.setAttribute('visibility','hidden');show(k.length-1)};
   // Mesmo momento vindo de outro gráfico: o candle que contém aquele horário
-  svg.aponta=({t})=>{if(t<k[0].t){svg.limpa();return}marca(k.findLastIndex(b=>b.t<=t))};
-  svg.onpointermove=e=>{svg.px=e.clientX;const f=Math.max(0,Math.min(k.length-.001,(e.clientX-svg.getBoundingClientRect().left)/s)),i=Math.floor(f);marca(i);
-    if(svg.id!=='g1'){MIRA={t:k[i].t+(f-i)*pas,id:svg.id};for(const o of document.querySelectorAll('#qg .ch'))if(o!==svg)o.aponta?.(MIRA)}};
+  svg.aponta=({t,p})=>{if(t<k[0].t){svg.limpa();return}marca(k.findLastIndex(b=>b.t<=t),p)};
+  svg.onpointermove=e=>{svg.px=e.clientX;svg.py=e.clientY;const q=svg.getBoundingClientRect(),Y=e.clientY-q.top,f=Math.max(0,Math.min(k.length-.001,(e.clientX-q.left)/s)),i=Math.floor(f),p=Y>=0&&Y<=H-B?hi-(Y-8)/(H-B-8)*(hi-lo):null;marca(i,p);
+    if(svg.id!=='g1'){MIRA={t:k[i].t+(f-i)*pas,p,id:svg.id};for(const o of document.querySelectorAll('#qg .ch'))if(o!==svg)o.aponta?.(MIRA)}};
   svg.onpointerleave=()=>{svg.px=null;svg.limpa();if(MIRA?.id===svg.id){MIRA=null;for(const o of document.querySelectorAll('#qg .ch'))if(o!==svg)o.limpa?.()}};
-  if(svg.px!=null)svg.onpointermove({clientX:svg.px});else if(MIRA&&svg.id!=='g1')svg.aponta(MIRA);
+  if(svg.px!=null)svg.onpointermove({clientX:svg.px,clientY:svg.py});else if(MIRA&&svg.id!=='g1')svg.aponta(MIRA);
 }
 // Painéis de RSI e MACD: altura ajustável, igual no gráfico principal e no treino
 let mtf='1d',mk=null;
